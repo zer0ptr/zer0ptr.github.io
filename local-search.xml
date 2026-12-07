@@ -4,6 +4,35 @@
   
   
   <entry>
+    <title>记参加DataCon大数据安全竞赛2026-APT日志分析智能体开发赛道</title>
+    <link href="/2026/12/07/thinking-of-datacon-2026-apt-log-analysis/"/>
+    <url>/2026/12/07/thinking-of-datacon-2026-apt-log-analysis/</url>
+    
+    <content type="html"><![CDATA[<p>最开始想着今年能不能跟组里一起参加DataCon的供应链赛道（因为去年ISCAS拿了冠军就想着能不能抱大腿），然后想想还是算了太菜还给别人添堵，结果又跟着我们SecureNexusLab的大师傅们参加了赛道一，期间这个比赛也是十分抽象，话不多说请看VCR：</p><p><img src="/images/datacon2026/1.jpg"></p><p>刚开始打的时候大师傅们一阵头脑风暴最终敲定了我们应该不能完全依赖LLM，于是乎就开始调研了一堆静态分析的方法，包括也复现了很多在APT日志分析、日志分析智能体等方向的代表性工作的实验，结果跑出来个位数直接没手感了（悲，后来大师傅改了一份跑出来53分的版本，然后很快啊拿过来GPT猛猛蹬结果才三十几分心都凉了半截。</p><p><img src="/images/datacon2026/2.png" alt="vnnnnnn"></p><p>最大的感受应该是大家都在用智能体去开盲盒，然后基于一个有稳定得分的版本去一点点优化，如果我们能早点开出这个盲盒估计分数也能更高了（悲  </p><p><img src="/images/datacon2026/3.jpg" alt="白师傅的超强思路让我们从190多名直接飞到20多！"></p><p>现在来开始说的正经的部分：</p><h2 id="比赛思路"><a href="#比赛思路" class="headerlink" title="比赛思路"></a>比赛思路</h2><h3 id="比赛赛题"><a href="#比赛赛题" class="headerlink" title="比赛赛题"></a>比赛赛题</h3><p>DataCon 的 APT 日志研判挑战。具体任务简略说就是给你一堆多主机、多来源的安全日志，Windows 事件、Sysmon、Linux 审计、Zeek 网络流量都混在一起，让你从中挑出属于攻击的记录，并映射到 ATT&amp;CK 战术。</p><p>在我们设计的智能体中，我们让 AI 自己写 SQL 去查日志，难的是，正式测评有 21 个全新的盲测场景，不能背答案。我们最终拿了 74 分，排在 28 名。分数不算顶尖，但中间的思路值得记一笔。</p><h3 id="题目真正的考点"><a href="#题目真正的考点" class="headerlink" title="题目真正的考点"></a>题目真正的考点</h3><p>这题表面是“检测攻击”，本质是“证据召回与精确率”的平衡题。评分公式是 30% 的 TA 战术 F1、20% 的记录 F1、50% 的攻击步骤。关键在攻击步骤用的是调和平均——步骤覆盖率再高，只要误报把精确率拉低，这 50 分照样崩。所以从一开始我们就定了调子：宁可少而准，不可多而滥。</p><h3 id="我们怎么做的"><a href="#我们怎么做的" class="headerlink" title="我们怎么做的"></a>我们怎么做的</h3><p>核心是让大模型自己动手查日志，而不是给它喂死规则。流水线分六步：先把异构日志统一成一张表；再用确定性 SQL 预扫描给线索；接着把 13 个战术拆成 3 组，并行让三个 Agent 各自查自己的方向；查完合并，沿进程 GUID 把同一条攻击链的证据补齐；最后让一个强模型统一重判、删误报。</p><h3 id="Key-points"><a href="#Key-points" class="headerlink" title="Key points"></a>Key points</h3><ol><li><p>召回要靠代码，不靠采样。我们试过让模型多采样几次，token 多花了一半，分数反而降了；真正有效的是一段确定性代码——找到攻击锚点后，自动把同一进程实例的关联记录全补进来，召回直接从 44% 拉到 93%。</p></li><li><p>单 Agent 会“只盯一个方向”。一个 Agent 的上下文里塞 11 个战术，它会沿着第一条线索死挖，漏掉别的独立攻击。拆成 3 组并行，TA 命中直接从 1 涨到 3，是质变。</p></li><li><p>训练集上的优化，可能害了 B 榜。粗关联扩展在 3 个训练场景召回 93%，上了盲测反而误报爆炸掉到 45 分。这种“本地满分、线上崩”的坑，我们踩了不止一次。</p></li></ol><h3 id="Thinking"><a href="#Thinking" class="headerlink" title="Thinking"></a>Thinking</h3><p>最后真正起作用的版本，反而是我们最早定型的那套“多 Agent 主动调查 + 精确率优先”的方案。中间的很多花活——图谱融合、案例闭环——本地跑得再漂亮，上了盲测都不如一个稳定的基线。这大概也是这种评测比赛最反直觉的地方：稳定和泛化更重要。</p><p>如果有师傅对这个感兴趣可以直接访问GitHub查看源码，欢迎提供更优版本</p><p><a href="https://github.com/baianquanzu/datacon-2026-apt-agent-v29">https://github.com/baianquanzu/datacon-2026-apt-agent-v29</a></p><h3 id="References"><a href="#References" class="headerlink" title="References"></a>References</h3><p><a href="https://mp.weixin.qq.com/s/-Ge1AfsVXExLHtKcU1KyIw">https://mp.weixin.qq.com/s/-Ge1AfsVXExLHtKcU1KyIw</a></p>]]></content>
+    
+    
+    <categories>
+      
+      <category>Agent</category>
+      
+    </categories>
+    
+    
+    <tags>
+      
+      <tag>Agentic LLM Systems</tag>
+      
+      <tag>APT日志分析</tag>
+      
+      <tag>DataCon</tag>
+      
+    </tags>
+    
+  </entry>
+  
+  
+  
+  <entry>
     <title>记一次对某伪装成色情软件的恶意软件测试</title>
     <link href="/2026/11/19/a-test-I-did-on-some-malware-disguised-as-adult-software/"/>
     <url>/2026/11/19/a-test-I-did-on-some-malware-disguised-as-adult-software/</url>
@@ -295,9 +324,9 @@
       
       <tag>Kernel ROP</tag>
       
-      <tag>Kernel Pwn</tag>
-      
       <tag>KPTI bypass</tag>
+      
+      <tag>Kernel Pwn</tag>
       
     </tags>
     
@@ -328,9 +357,9 @@
       
       <tag>Kernel ROP</tag>
       
-      <tag>强网杯</tag>
-      
       <tag>Kernel Pwn</tag>
+      
+      <tag>强网杯</tag>
       
     </tags>
     

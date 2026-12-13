@@ -1,535 +1,167 @@
 
 
+
+
 <!DOCTYPE html>
-<html lang="zh-CN" data-default-color-scheme=auto>
-
-
-
+<html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=2">
+<meta name="theme-color" content="#FFF">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.1.0/style.css" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon.png">
 
-  <link rel="apple-touch-icon" sizes="76x76" href="/img/favicon.jpg">
-  <link rel="icon" href="/img/favicon.jpg">
-  
-
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, shrink-to-fit=no">
-  <meta http-equiv="x-ua-compatible" content="ie=edge">
-  
-  <meta name="theme-color" content="#2f4154">
-  <meta name="author" content="zer0ptr">
-  <meta name="keywords" content="">
-  
-    <meta name="description" content="内核源码下载与编译要完成对 Linux 内核的漏洞利用与调试等，我们首先需要搭建一个可用的 Linux 运行环境。本节主要讲述如何获取内核源码并编译生成内核镜像文件（bzImage），我们将在下一节讲述如何利用 bzImage 和 BusyBox 搭起一个简易的运行环境。  相比于直接从Wiki上复制粘贴，我这里还补充了其中遇到的一些坑。  下载内核源码The Linux Kernel Archi">
-<meta property="og:type" content="article">
-<meta property="og:title" content="Linux Kernel Pwn：Environment Build - Kernel Compilation and Create a Loadable Kernel Module">
-<meta property="og:url" content="https://zer0ptr.github.io/2026/04/18/kernel-env/index.html">
-<meta property="og:site_name" content="zer0ptr的神秘小屋">
-<meta property="og:description" content="内核源码下载与编译要完成对 Linux 内核的漏洞利用与调试等，我们首先需要搭建一个可用的 Linux 运行环境。本节主要讲述如何获取内核源码并编译生成内核镜像文件（bzImage），我们将在下一节讲述如何利用 bzImage 和 BusyBox 搭起一个简易的运行环境。  相比于直接从Wiki上复制粘贴，我这里还补充了其中遇到的一些坑。  下载内核源码The Linux Kernel Archi">
-<meta property="og:locale" content="zh_CN">
-<meta property="og:image" content="https://ctf-wiki.org/pwn/linux/kernel-mode/environment/figure/longterm-kernel.png">
-<meta property="article:published_time" content="2026-04-18T02:25:30.000Z">
-<meta property="article:modified_time" content="2026-05-29T16:24:05.006Z">
-<meta property="article:author" content="zer0ptr">
-<meta property="article:tag" content="kernel pwn">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://ctf-wiki.org/pwn/linux/kernel-mode/environment/figure/longterm-kernel.png">
-  
-  
-    <meta name="referrer" content="no-referrer-when-downgrade">
-  
-  
-  <title>Linux Kernel Pwn：Environment Build - Kernel Compilation and Create a Loadable Kernel Module - zer0ptr的神秘小屋</title>
-
-  <link  rel="stylesheet" href="https://lib.baomitu.com/twitter-bootstrap/4.6.1/css/bootstrap.min.css" />
+<link rel="icon" type="image/ico" sizes="32x32" href="/images/favicon.ico">
+  <meta http-equiv="Cache-Control" content="no-transform">
+  <meta http-equiv="Cache-Control" content="no-siteapp">
 
 
+<link rel="alternate" type="application/rss+xml" title="Rainie的碎碎念" href="https://zer0ptr.github.io/rss.xml" />
+<link rel="alternate" type="application/atom+xml" title="Rainie的碎碎念" href="https://zer0ptr.github.io/atom.xml" />
+<link rel="alternate" type="application/json" title="Rainie的碎碎念" href="https://zer0ptr.github.io/feed.json" />
 
-  <link  rel="stylesheet" href="https://lib.baomitu.com/github-markdown-css/4.0.0/github-markdown.min.css" />
+<link rel="stylesheet" href="//fonts.googleapis.com/css?family=Mulish:300,300italic,400,400italic,700,700italic%7CFredericka%20the%20Great:300,300italic,400,400italic,700,700italic%7CNoto%20Serif%20JP:300,300italic,400,400italic,700,700italic%7CNoto%20Serif%20SC:300,300italic,400,400italic,700,700italic%7CInconsolata:300,300italic,400,400italic,700,700italic&display=swap&subset=latin,latin-ext">
 
-  <link  rel="stylesheet" href="https://lib.baomitu.com/hint.css/2.7.0/hint.min.css" />
-
-  <link  rel="stylesheet" href="https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.css" />
-
-
-
-<!-- 主题依赖的图标库，不要自行修改 -->
-<!-- Do not modify the link that theme dependent icons -->
-
-<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1749284_5i9bdhy70f8.css">
-
-
-
-<link rel="stylesheet" href="//at.alicdn.com/t/c/font_1736178_k526ubmyhba.css">
-
-
-<link  rel="stylesheet" href="/css/main.css" />
-
-
-  <link id="highlight-css" rel="stylesheet" href="/css/highlight.css" />
-  
-    <link id="highlight-css-dark" rel="stylesheet" href="/css/highlight-dark.css" />
-  
-
-
+<link rel="stylesheet" href="/css/app.css?v=0.2.5">
 
   
-<link rel="stylesheet" href="https://cdn.staticfile.org/lxgw-wenkai-screen-webfont/1.7.0/style.min.css">
+  <meta name="keywords" content="kernel pwn" />
+
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-screen-webfont@1.1.0/style.css" />
+
+<link rel="canonical" href="https://zer0ptr.github.io/2026/04/18/kernel-env/">
 
 
 
-  <script id="fluid-configs">
-    var Fluid = window.Fluid || {};
-    Fluid.ctx = Object.assign({}, Fluid.ctx)
-    var CONFIG = {"hostname":"zer0ptr.github.io","root":"/","version":"1.9.9","typing":{"enable":true,"typeSpeed":70,"cursorChar":"_","loop":false,"scope":[]},"anchorjs":{"enable":true,"element":"h1,h2,h3,h4,h5,h6","placement":"left","visible":"hover","icon":""},"progressbar":{"enable":true,"height_px":3,"color":"#29d","options":{"showSpinner":false,"trickleSpeed":100}},"code_language":{"enable":true,"default":"TEXT"},"copy_btn":true,"image_caption":{"enable":true},"image_zoom":{"enable":true,"img_url_replace":["",""]},"toc":{"enable":true,"expand_all":true,"placement":"right","headingSelector":"h1,h2,h3,h4,h5,h6","collapseDepth":0},"lazyload":{"enable":true,"loading_img":"/img/loading.gif","onlypost":false,"offset_factor":2},"web_analytics":{"enable":true,"follow_dnt":true,"baidu":"https://hm.baidu.com/hm.js?b9b0b3e62acf7317ea950312e92ab427","google":{"measurement_id":null},"tencent":{"sid":null,"cid":null},"leancloud":{"app_id":null,"app_key":null,"server_url":null,"path":"window.location.pathname","ignore_local":false},"openkounter":{"server_url":"https://open-kounter.mintimate.cn","path":"window.location.pathname","ignore_local":false},"umami":{"src":null,"website_id":null,"domains":null,"start_time":"2024-01-01T00:00:00.000Z","token":null,"api_server":null}},"search_path":"/local-search.xml","include_content_in_search":true};
-
-    if (CONFIG.web_analytics.follow_dnt) {
-      var dntVal = navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack;
-      Fluid.ctx.dnt = dntVal && (dntVal.startsWith('1') || dntVal.startsWith('yes') || dntVal.startsWith('on'));
-    }
-  </script>
-  <script  src="/js/utils.js" ></script>
-  <script  src="/js/color-schema.js" ></script>
-  
-
-  
-    <!-- Baidu Analytics -->
-    <script async>
-      if (!Fluid.ctx.dnt) {
-        var _hmt = _hmt || [];
-        (function() {
-          var hm = document.createElement("script");
-          hm.src = "https://hm.baidu.com/hm.js?https://hm.baidu.com/hm.js?b9b0b3e62acf7317ea950312e92ab427";
-          var s = document.getElementsByTagName("script")[0];
-          s.parentNode.insertBefore(hm, s);
-        })();
-      }
-    </script>
-  
-
-  
-
-  
-
-  
-
-  
-
-  
-    
-  
-
-
-
-
-  
+  <title>
+Linux Kernel Pwn：Environment Build - Kernel Compilation and Create a Loadable Kernel Module - 内核安全修炼 |
+Rainie的碎碎念</title>
 <meta name="generator" content="Hexo 7.3.0"></head>
-
-
-<body>
-  
-
-  <header>
-    
-
-<div class="header-inner" style="height: 70vh;">
-  <nav id="navbar" class="navbar fixed-top  navbar-expand-lg navbar-dark scrolling-navbar">
-  <div class="container">
-    <a class="navbar-brand" href="/">
-      <strong>zer0ptr&#39;s blog</strong>
-    </a>
-
-    <button id="navbar-toggler-btn" class="navbar-toggler" type="button" data-toggle="collapse"
-            data-target="#navbarSupportedContent"
-            aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-      <div class="animated-icon"><span></span><span></span><span></span></div>
-    </button>
-
-    <!-- Collapsible content (desktop) -->
-    <div class="collapse navbar-collapse" id="navbarSupportedContent">
-      <ul class="navbar-nav ml-auto text-center">
-        
-          
-          
-          
-          
-            <li class="nav-item">
-              <a class="nav-link" href="/" target="_self">
-                <i class="iconfont icon-home-fill"></i>
-                <span>首页</span>
-              </a>
-            </li>
-          
-        
-          
-          
-          
-          
-            <li class="nav-item">
-              <a class="nav-link" href="/archives/" target="_self">
-                <i class="iconfont icon-archive-fill"></i>
-                <span>归档</span>
-              </a>
-            </li>
-          
-        
-          
-          
-          
-          
-            <li class="nav-item">
-              <a class="nav-link" href="/categories/" target="_self">
-                <i class="iconfont icon-category-fill"></i>
-                <span>分类</span>
-              </a>
-            </li>
-          
-        
-          
-          
-          
-          
-            <li class="nav-item">
-              <a class="nav-link" href="/tags/" target="_self">
-                <i class="iconfont icon-tags-fill"></i>
-                <span>标签</span>
-              </a>
-            </li>
-          
-        
-          
-          
-          
-          
-            <li class="nav-item">
-              <a class="nav-link" href="/about/" target="_self">
-                <i class="iconfont icon-user-fill"></i>
-                <span>关于</span>
-              </a>
-            </li>
-          
-        
-          
-          
-          
-          
-            <li class="nav-item">
-              <a class="nav-link" href="/links/" target="_self">
-                <i class="iconfont icon-link-fill"></i>
-                <span>友链</span>
-              </a>
-            </li>
-          
-        
-          
-          
-          
-          
-          
-            <li class="nav-item">
-              <a class="nav-link" href="/suisuinian/" target="_self">
-                <i class="iconfont icon-books"></i>
-                <span>碎碎念</span>
-              </a>
-            </li>
-          
-        
-          
-          
-          
-          
-            <li class="nav-item">
-              <a class="nav-link" href="https://github.com/zer0ptr" target="_self">
-                <i class="iconfont icon-github-fill"></i>
-                <span>Github</span>
-              </a>
-            </li>
-          
-        
-          
-          
-          
-          
-            <li class="nav-item">
-              <a class="nav-link" href="https://blog.zer0ptr.icu/enblog" target="_self">
-                <i class="iconfont icon-pen"></i>
-                <span>English</span>
-              </a>
-            </li>
-          
-        
-        
-          <li class="nav-item" id="search-btn">
-            <a class="nav-link" target="_self" href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
-              <i class="iconfont icon-search"></i>
-            </a>
-          </li>
-          
-        
-        
-          <li class="nav-item" id="color-toggle-btn">
-            <a class="nav-link" target="_self" href="javascript:;" aria-label="Color Toggle">
-              <i class="iconfont icon-dark" id="color-toggle-icon"></i>
-            </a>
-          </li>
-        
-      </ul>
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div id="loading">
+    <div class="cat">
+      <div class="body"></div>
+      <div class="head">
+        <div class="face"></div>
+      </div>
+      <div class="foot">
+        <div class="tummy-end"></div>
+        <div class="bottom"></div>
+        <div class="legs left"></div>
+        <div class="legs right"></div>
+      </div>
+      <div class="paw">
+        <div class="hands left"></div>
+        <div class="hands right"></div>
+      </div>
     </div>
+  </div>
+  <div id="container">
+    <header id="header" itemscope itemtype="http://schema.org/WPHeader">
+      <div class="inner">
+        <div id="brand">
+          <div class="pjax">
+          
+  <h1 itemprop="name headline">Linux Kernel Pwn：Environment Build - Kernel Compilation and Create a Loadable Kernel Module
+  </h1>
+  
+<div class="meta">
+  <span class="item" title="创建时间：2026-04-18 10:25:30">
+    <span class="icon">
+      <i class="ic i-calendar"></i>
+    </span>
+    <span class="text">发表于</span>
+    <time itemprop="dateCreated datePublished" datetime="2026-04-18T10:25:30+08:00">2026-04-18</time>
+  </span>
+</div>
+
+
+          </div>
+        </div>
+        <nav id="nav">
+  <div class="inner">
+    <div class="toggle">
+      <div class="lines" aria-label="切换导航栏">
+        <span class="line"></span>
+        <span class="line"></span>
+        <span class="line"></span>
+      </div>
+    </div>
+    <ul class="menu">
+      <li class="item title"><a href="/" rel="start">Rainie的碎碎念</a></li>
+    </ul>
+    <ul class="right">
+      <li class="item theme">
+        <i class="ic i-sun"></i>
+      </li>
+      <li class="item search">
+        <i class="ic i-search"></i>
+      </li>
+    </ul>
   </div>
 </nav>
 
-<!-- Mobile grid menu overlay -->
-<div id="mobile-grid-menu" class="d-lg-none">
-  <div class="mobile-grid-menu-inner">
-    <div class="container">
-      <div class="row">
-        
-          
-          
-          
-          
-            <div class="col-4 mobile-grid-cell">
-              <a href="/" target="_self">
-                <div class="mobile-grid-item">
-                  <i class="iconfont icon-home-fill"></i>
-                  <span>首页</span>
-                </div>
-              </a>
-            </div>
-          
-        
-          
-          
-          
-          
-            <div class="col-4 mobile-grid-cell">
-              <a href="/archives/" target="_self">
-                <div class="mobile-grid-item">
-                  <i class="iconfont icon-archive-fill"></i>
-                  <span>归档</span>
-                </div>
-              </a>
-            </div>
-          
-        
-          
-          
-          
-          
-            <div class="col-4 mobile-grid-cell">
-              <a href="/categories/" target="_self">
-                <div class="mobile-grid-item">
-                  <i class="iconfont icon-category-fill"></i>
-                  <span>分类</span>
-                </div>
-              </a>
-            </div>
-          
-        
-          
-          
-          
-          
-            <div class="col-4 mobile-grid-cell">
-              <a href="/tags/" target="_self">
-                <div class="mobile-grid-item">
-                  <i class="iconfont icon-tags-fill"></i>
-                  <span>标签</span>
-                </div>
-              </a>
-            </div>
-          
-        
-          
-          
-          
-          
-            <div class="col-4 mobile-grid-cell">
-              <a href="/about/" target="_self">
-                <div class="mobile-grid-item">
-                  <i class="iconfont icon-user-fill"></i>
-                  <span>关于</span>
-                </div>
-              </a>
-            </div>
-          
-        
-          
-          
-          
-          
-            <div class="col-4 mobile-grid-cell">
-              <a href="/links/" target="_self">
-                <div class="mobile-grid-item">
-                  <i class="iconfont icon-link-fill"></i>
-                  <span>友链</span>
-                </div>
-              </a>
-            </div>
-          
-        
-          
-          
-          
-          
-          
-            <div class="col-4 mobile-grid-cell">
-              <a href="/suisuinian/" target="_self">
-                <div class="mobile-grid-item">
-                  <i class="iconfont icon-books"></i>
-                  <span>碎碎念</span>
-                </div>
-              </a>
-            </div>
-          
-        
-          
-          
-          
-          
-            <div class="col-4 mobile-grid-cell">
-              <a href="https://github.com/zer0ptr" target="_self">
-                <div class="mobile-grid-item">
-                  <i class="iconfont icon-github-fill"></i>
-                  <span>Github</span>
-                </div>
-              </a>
-            </div>
-          
-        
-          
-          
-          
-          
-            <div class="col-4 mobile-grid-cell">
-              <a href="https://blog.zer0ptr.icu/enblog" target="_self">
-                <div class="mobile-grid-item">
-                  <i class="iconfont icon-pen"></i>
-                  <span>English</span>
-                </div>
-              </a>
-            </div>
-          
-        
-        
-          <div class="col-4 mobile-grid-cell" id="mobile-search-btn">
-            <a href="javascript:;" data-toggle="modal" data-target="#modalSearch" aria-label="Search">
-              <div class="mobile-grid-item">
-                <i class="iconfont icon-search"></i>
-                <span>搜索</span>
-              </div>
-            </a>
-          </div>
-        
-        
-          <div class="col-4 mobile-grid-cell" id="mobile-color-toggle-btn"
-               data-label-light="开灯"
-               data-label-dark="关灯">
-            <a href="javascript:;" aria-label="Color Toggle">
-              <div class="mobile-grid-item">
-                <i class="iconfont icon-dark" id="mobile-color-toggle-icon"></i>
-                <span id="mobile-color-toggle-label">关灯</span>
-              </div>
-            </a>
-          </div>
-        
       </div>
-    </div>
-  </div>
-</div>
-
-  
-
-<div id="banner" class="banner" parallax=true
-     style="background: url('/img/bg.jpg') no-repeat center center; background-size: cover;">
-  <div class="full-bg-img">
-    <div class="mask flex-center" style="background-color: rgba(0, 0, 0, 0.3)">
-      <div class="banner-text text-center fade-in-up">
-        <div class="h2">
-          
-            <span id="subtitle" data-typed-text="Linux Kernel Pwn：Environment Build - Kernel Compilation and Create a Loadable Kernel Module"></span>
-          
-        </div>
-
-        
-          
-  <div class="mt-3">
-    
-    
-      <span class="post-meta">
-        <i class="iconfont icon-date-fill" aria-hidden="true"></i>
-        <time datetime="2026-04-18 10:25" pubdate>
-          2026年4月18日 上午
-        </time>
-      </span>
-    
-  </div>
-
-  <div class="mt-1">
-    
-      <span class="post-meta mr-2">
-        <i class="iconfont icon-chart"></i>
-        
-          18k 字
-        
-      </span>
-    
-
-    
-      <span class="post-meta mr-2">
-        <i class="iconfont icon-clock-fill"></i>
-        
-        
-        
-          147 分钟
-        
-      </span>
-    
-
-    
-    
-  </div>
-
-
-        
+      <div id="imgs" class="pjax">
+        <ul>
+          <li class="item" data-background-image="/images/bg/6.jpg"></li>
+          <li class="item" data-background-image="/images/bg/10.jpg"></li>
+          <li class="item" data-background-image="/images/bg/11.jpg"></li>
+          <li class="item" data-background-image="/images/bg/7.jpg"></li>
+          <li class="item" data-background-image="/images/bg/bg.jpg"></li>
+          <li class="item" data-background-image="/images/bg/5.jpg"></li>
+        </ul>
       </div>
-
-      
+    </header>
+    <div id="waves">
+      <svg class="waves" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 24 150 28" preserveAspectRatio="none" shape-rendering="auto">
+        <defs>
+          <path id="gentle-wave" d="M-160 44c30 0 58-18 88-18s 58 18 88 18 58-18 88-18 58 18 88 18 v44h-352z" />
+        </defs>
+        <g class="parallax">
+          <use xlink:href="#gentle-wave" x="48" y="0" />
+          <use xlink:href="#gentle-wave" x="48" y="3" />
+          <use xlink:href="#gentle-wave" x="48" y="5" />
+          <use xlink:href="#gentle-wave" x="48" y="7" />
+        </g>
+      </svg>
     </div>
-  </div>
-</div>
-
-
-
-</div>
-
-  </header>
-
-  <main>
+    <main>
+      <div class="inner">
+        <div id="main" class="pjax">
+          
+  <div class="article wrap">
     
-      
+<div class="breadcrumb" itemscope itemtype="https://schema.org/BreadcrumbList">
+<i class="ic i-home"></i>
+<span><a href="/">首页</a></span><i class="ic i-angle-right"></i>
+<span  class="current" itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem"><a href="/categories/%E5%86%85%E6%A0%B8%E5%AE%89%E5%85%A8%E4%BF%AE%E7%82%BC/" itemprop="item" rel="index" title="分类于 内核安全修炼"><span itemprop="name">内核安全修炼</span></a>
+<meta itemprop="position" content="1" /></span>
+</div>
 
-<div class="container-fluid nopadding-x">
-  <div class="row nomargin-x">
-    <div class="side-col d-none d-lg-block col-lg-2">
-      
+    <article itemscope itemtype="http://schema.org/Article" class="post block" lang="zh-CN">
+  <link itemprop="mainEntityOfPage" href="https://zer0ptr.github.io/2026/04/18/kernel-env/">
 
-    </div>
+  <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <meta itemprop="image" content="/images/avatar.jpg">
+    <meta itemprop="name" content="Rainie">
+    <meta itemprop="description" content=", ">
+  </span>
 
-    <div class="col-lg-8 nopadding-x-md">
-      <div class="container nopadding-x-md" id="board-ctn">
-        <div id="board">
-          <article class="post-content mx-auto">
-            <h1 id="seo-header">Linux Kernel Pwn：Environment Build - Kernel Compilation and Create a Loadable Kernel Module</h1>
-            
-            
-              <div class="markdown-body">
-                
-                <h2 id="内核源码下载与编译"><a href="#内核源码下载与编译" class="headerlink" title="内核源码下载与编译"></a>内核源码下载与编译</h2><p>要完成对 Linux 内核的漏洞利用与调试等，我们首先需要搭建一个可用的 Linux 运行环境。本节主要讲述如何获取内核源码并编译生成内核镜像文件（bzImage），我们将在下一节讲述如何利用 bzImage 和 BusyBox 搭起一个简易的运行环境。</p>
+  <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+    <meta itemprop="name" content="Rainie的碎碎念">
+  </span>
+
+  <div class="body md" itemprop="articleBody">
+    
+
+    <h2 id="内核源码下载与编译"><a href="#内核源码下载与编译" class="headerlink" title="内核源码下载与编译"></a>内核源码下载与编译</h2><p>要完成对 Linux 内核的漏洞利用与调试等，我们首先需要搭建一个可用的 Linux 运行环境。本节主要讲述如何获取内核源码并编译生成内核镜像文件（bzImage），我们将在下一节讲述如何利用 bzImage 和 BusyBox 搭起一个简易的运行环境。</p>
 <blockquote>
 <p>相比于直接从Wiki上<del>复制粘贴</del>，我这里还补充了其中遇到的一些坑。</p>
 </blockquote>
-<h3 id="下载内核源码"><a href="#下载内核源码" class="headerlink" title="下载内核源码"></a>下载内核源码</h3><p><a target="_blank" rel="noopener" href="https://www.kernel.org/">The Linux Kernel Archives</a> 为我们提供了原始的主线内核不同版本的源代码，我们可以在该网站上下载自己所需要的版本的内核源码，或是在不同的镜像站中获取，例如 <a target="_blank" rel="noopener" href="https://mirrors.tuna.tsinghua.edu.cn/kernel/">清华大学开源软件镜像站</a>便提供了不同版本的内核源码。</p>
-<p>根据 <a target="_blank" rel="noopener" href="https://www.kernel.org/">Archive kernel releases</a>，我们可以知道内核主要有以下几种类别：</p>
+<h3 id="下载内核源码"><a href="#下载内核源码" class="headerlink" title="下载内核源码"></a>下载内核源码</h3><p><span class="exturl" data-url="aHR0cHM6Ly93d3cua2VybmVsLm9yZy8=">The Linux Kernel Archives</span> 为我们提供了原始的主线内核不同版本的源代码，我们可以在该网站上下载自己所需要的版本的内核源码，或是在不同的镜像站中获取，例如 <span class="exturl" data-url="aHR0cHM6Ly9taXJyb3JzLnR1bmEudHNpbmdodWEuZWR1LmNuL2tlcm5lbC8=">清华大学开源软件镜像站</span>便提供了不同版本的内核源码。</p>
+<p>根据 <span class="exturl" data-url="aHR0cHM6Ly93d3cua2VybmVsLm9yZy8=">Archive kernel releases</span>，我们可以知道内核主要有以下几种类别：</p>
 <ul>
 <li>Prepatch (RC) ：主线内核的预发布版本，包含了最新的待测试的内核特性，由 Linus Torvalds 维护。</li>
 <li>Mainline：主线内核版本，RC 版本的新特性经过测试后便会合并到主线，每 9～10 周发一个版本，由 Linus Torvalds 维护。</li>
@@ -540,46 +172,46 @@
 <blockquote>
 <p>这里我们可以注意到内核团队会在同一时间段统一停止对一批 LTS 版本内核的支持，而非每个 LTS 版本都有着相同长度的生命周期。</p>
 </blockquote>
-<p><img src="https://ctf-wiki.org/pwn/linux/kernel-mode/environment/figure/longterm-kernel.png" srcset="/img/loading.gif" lazyload></p>
+<p><img data-src="https://ctf-wiki.org/pwn/linux/kernel-mode/environment/figure/longterm-kernel.png"></p>
 <p>我们选择下载与编译最新的 LTS 版本 <code>6.12.16</code> ，该版本于 <code>2025-02-21</code> 发布。为了加速下载进程，我们选择使用清华的镜像站进行下载，并进行解压：</p>
-<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br></pre></td><td class="code"><pre><code class="hljs shell"><span class="hljs-meta prompt_"># </span><span class="language-bash">zer0ptr @ DESKTOP-9V45QK9 <span class="hljs-keyword">in</span> ~/Kernel [18:56:34]</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">wget https://mirrors.tuna.tsinghua.edu.cn/kernel/v6.x/linux-6.12.16.tar.xz</span><br>--2026-04-18 19:21:35--  https://mirrors.tuna.tsinghua.edu.cn/kernel/v6.x/linux-6.12.16.tar.xz<br>Resolving mirrors.tuna.tsinghua.edu.cn (mirrors.tuna.tsinghua.edu.cn)... 101.6.15.130, 101.6.6.173, 202.204.128.61, ...<br>Connecting to mirrors.tuna.tsinghua.edu.cn (mirrors.tuna.tsinghua.edu.cn)|101.6.15.130|:443... connected.<br>HTTP request sent, awaiting response...<br>No data received.<br>Retrying.<br><br>--2026-04-18 19:22:38--  (try: 2)  https://mirrors.tuna.tsinghua.edu.cn/kernel/v6.x/linux-6.12.16.tar.xz<br>Connecting to mirrors.tuna.tsinghua.edu.cn (mirrors.tuna.tsinghua.edu.cn)|101.6.15.130|:443... connected.<br>HTTP request sent, awaiting response... 200 OK<br>Length: 147993844 (141M) [application/octet-stream]<br>Saving to: ‘linux-6.12.16.tar.xz’<br><br>linux-6.12.16.tar.xz          100%[=================================================&gt;] 141.14M  40.9MB/s    in 3.8s<br><br>2026-04-18 19:22:42 (36.9 MB/s) - ‘linux-6.12.16.tar.xz’ saved [147993844/147993844]<br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">zer0ptr @ DESKTOP-9V45QK9 <span class="hljs-keyword">in</span> ~/Kernel [19:22:51]</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">unxz ./linux-6.12.16.tar.xz</span><br></code></pre></td></tr></table></figure>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta prompt_"># </span><span class="language-bash">zer0ptr @ DESKTOP-9V45QK9 <span class="keyword">in</span> ~/Kernel [18:56:34]</span></span><br><span class="line"><span class="meta prompt_">$ </span><span class="language-bash">wget https://mirrors.tuna.tsinghua.edu.cn/kernel/v6.x/linux-6.12.16.tar.xz</span></span><br><span class="line">--2026-04-18 19:21:35--  https://mirrors.tuna.tsinghua.edu.cn/kernel/v6.x/linux-6.12.16.tar.xz</span><br><span class="line">Resolving mirrors.tuna.tsinghua.edu.cn (mirrors.tuna.tsinghua.edu.cn)... 101.6.15.130, 101.6.6.173, 202.204.128.61, ...</span><br><span class="line">Connecting to mirrors.tuna.tsinghua.edu.cn (mirrors.tuna.tsinghua.edu.cn)|101.6.15.130|:443... connected.</span><br><span class="line">HTTP request sent, awaiting response...</span><br><span class="line">No data received.</span><br><span class="line">Retrying.</span><br><span class="line"></span><br><span class="line">--2026-04-18 19:22:38--  (try: 2)  https://mirrors.tuna.tsinghua.edu.cn/kernel/v6.x/linux-6.12.16.tar.xz</span><br><span class="line">Connecting to mirrors.tuna.tsinghua.edu.cn (mirrors.tuna.tsinghua.edu.cn)|101.6.15.130|:443... connected.</span><br><span class="line">HTTP request sent, awaiting response... 200 OK</span><br><span class="line">Length: 147993844 (141M) [application/octet-stream]</span><br><span class="line">Saving to: ‘linux-6.12.16.tar.xz’</span><br><span class="line"></span><br><span class="line">linux-6.12.16.tar.xz          100%[=================================================&gt;] 141.14M  40.9MB/s    in 3.8s</span><br><span class="line"></span><br><span class="line">2026-04-18 19:22:42 (36.9 MB/s) - ‘linux-6.12.16.tar.xz’ saved [147993844/147993844]</span><br><span class="line"><span class="meta prompt_"></span></span><br><span class="line"><span class="meta prompt_"># </span><span class="language-bash">zer0ptr @ DESKTOP-9V45QK9 <span class="keyword">in</span> ~/Kernel [19:22:51]</span></span><br><span class="line"><span class="meta prompt_">$ </span><span class="language-bash">unxz ./linux-6.12.16.tar.xz</span></span><br></pre></td></tr></table></figure>
 
 <h3 id="验证内核签名"><a href="#验证内核签名" class="headerlink" title="验证内核签名"></a>验证内核签名</h3><p>为了防止内核被恶意修改，内核团队提供了签名校验，在发布内核时，发布者会对内核进行签名。因此为了校验，我们首先需要导入内核维护者的公钥，这里我们选择导入 Linus Torvalds 和 Greg Kroah-Hartman 的公钥：</p>
-<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><code class="hljs shell"><span class="hljs-meta prompt_"># </span><span class="language-bash">zer0ptr @ DESKTOP-9V45QK9 <span class="hljs-keyword">in</span> ~/Kernel [19:24:12]</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">gpg2 --locate-keys torvalds@kernel.org gregkh@kernel.org</span><br>pub   rsa4096 2011-09-23 [SC]<br>      647F28654894E3BD457199BE38DBBDC86092693E<br>uid           [ unknown] Greg Kroah-Hartman &lt;gregkh@kernel.org&gt;<br>sub   rsa4096 2011-09-23 [E]<br><br>pub   rsa2048 2011-09-20 [SC]<br>      ABAF11C65A2970B130ABE3C479BE3E4300411886<br>uid           [ unknown] Linus Torvalds &lt;torvalds@kernel.org&gt;<br>sub   rsa2048 2011-09-20 [E]<br></code></pre></td></tr></table></figure>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta prompt_"># </span><span class="language-bash">zer0ptr @ DESKTOP-9V45QK9 <span class="keyword">in</span> ~/Kernel [19:24:12]</span></span><br><span class="line"><span class="meta prompt_">$ </span><span class="language-bash">gpg2 --locate-keys torvalds@kernel.org gregkh@kernel.org</span></span><br><span class="line">pub   rsa4096 2011-09-23 [SC]</span><br><span class="line">      647F28654894E3BD457199BE38DBBDC86092693E</span><br><span class="line">uid           [ unknown] Greg Kroah-Hartman &lt;gregkh@kernel.org&gt;</span><br><span class="line">sub   rsa4096 2011-09-23 [E]</span><br><span class="line"></span><br><span class="line">pub   rsa2048 2011-09-20 [SC]</span><br><span class="line">      ABAF11C65A2970B130ABE3C479BE3E4300411886</span><br><span class="line">uid           [ unknown] Linus Torvalds &lt;torvalds@kernel.org&gt;</span><br><span class="line">sub   rsa2048 2011-09-20 [E]</span><br></pre></td></tr></table></figure>
 
 <p>接下来我们从清华大学镜像站下载内核签名进行校验：</p>
-<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br></pre></td><td class="code"><pre><code class="hljs shell"><span class="hljs-meta prompt_"># </span><span class="language-bash">zer0ptr @ DESKTOP-9V45QK9 <span class="hljs-keyword">in</span> ~/Kernel [19:24:44]</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">wget https://mirrors.tuna.tsinghua.edu.cn/kernel/v6.x/linux-6.12.16.tar.sign</span><br>--2026-04-18 19:25:07--  https://mirrors.tuna.tsinghua.edu.cn/kernel/v6.x/linux-6.12.16.tar.sign<br>Resolving mirrors.tuna.tsinghua.edu.cn (mirrors.tuna.tsinghua.edu.cn)... 101.6.15.130, 202.204.128.61, 101.6.6.172, ...<br>Connecting to mirrors.tuna.tsinghua.edu.cn (mirrors.tuna.tsinghua.edu.cn)|101.6.15.130|:443... connected.<br>HTTP request sent, awaiting response... 200 OK<br>Length: 991 [application/octet-stream]<br>Saving to: ‘linux-6.12.16.tar.sign’<br><br>linux-6.12.16.tar.sign        100%[=================================================&gt;]     991  --.-KB/s    in 0s<br><br>2026-04-18 19:25:07 (365 MB/s) - ‘linux-6.12.16.tar.sign’ saved [991/991]<br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">zer0ptr @ DESKTOP-9V45QK9 <span class="hljs-keyword">in</span> ~/Kernel [19:25:07]</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">gpg2 --verify linux-6.12.16.tar.sign</span><br>gpg: assuming signed data in &#x27;linux-6.12.16.tar&#x27;<br>gpg: Signature made Fri Feb 21 21:02:55 2025 CST<br>gpg:                using RSA key 647F28654894E3BD457199BE38DBBDC86092693E<br>gpg: Good signature from &quot;Greg Kroah-Hartman &lt;gregkh@kernel.org&gt;&quot; [unknown]<br>gpg: WARNING: This key is not certified with a trusted signature!<br>gpg:          There is no indication that the signature belongs to the owner.<br>Primary key fingerprint: 647F 2865 4894 E3BD 4571  99BE 38DB BDC8 6092 693E<br></code></pre></td></tr></table></figure>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta prompt_"># </span><span class="language-bash">zer0ptr @ DESKTOP-9V45QK9 <span class="keyword">in</span> ~/Kernel [19:24:44]</span></span><br><span class="line"><span class="meta prompt_">$ </span><span class="language-bash">wget https://mirrors.tuna.tsinghua.edu.cn/kernel/v6.x/linux-6.12.16.tar.sign</span></span><br><span class="line">--2026-04-18 19:25:07--  https://mirrors.tuna.tsinghua.edu.cn/kernel/v6.x/linux-6.12.16.tar.sign</span><br><span class="line">Resolving mirrors.tuna.tsinghua.edu.cn (mirrors.tuna.tsinghua.edu.cn)... 101.6.15.130, 202.204.128.61, 101.6.6.172, ...</span><br><span class="line">Connecting to mirrors.tuna.tsinghua.edu.cn (mirrors.tuna.tsinghua.edu.cn)|101.6.15.130|:443... connected.</span><br><span class="line">HTTP request sent, awaiting response... 200 OK</span><br><span class="line">Length: 991 [application/octet-stream]</span><br><span class="line">Saving to: ‘linux-6.12.16.tar.sign’</span><br><span class="line"></span><br><span class="line">linux-6.12.16.tar.sign        100%[=================================================&gt;]     991  --.-KB/s    in 0s</span><br><span class="line"></span><br><span class="line">2026-04-18 19:25:07 (365 MB/s) - ‘linux-6.12.16.tar.sign’ saved [991/991]</span><br><span class="line"><span class="meta prompt_"></span></span><br><span class="line"><span class="meta prompt_"></span></span><br><span class="line"><span class="meta prompt_"># </span><span class="language-bash">zer0ptr @ DESKTOP-9V45QK9 <span class="keyword">in</span> ~/Kernel [19:25:07]</span></span><br><span class="line"><span class="meta prompt_">$ </span><span class="language-bash">gpg2 --verify linux-6.12.16.tar.sign</span></span><br><span class="line">gpg: assuming signed data in &#x27;linux-6.12.16.tar&#x27;</span><br><span class="line">gpg: Signature made Fri Feb 21 21:02:55 2025 CST</span><br><span class="line">gpg:                using RSA key 647F28654894E3BD457199BE38DBBDC86092693E</span><br><span class="line">gpg: Good signature from &quot;Greg Kroah-Hartman &lt;gregkh@kernel.org&gt;&quot; [unknown]</span><br><span class="line">gpg: WARNING: This key is not certified with a trusted signature!</span><br><span class="line">gpg:          There is no indication that the signature belongs to the owner.</span><br><span class="line">Primary key fingerprint: 647F 2865 4894 E3BD 4571  99BE 38DB BDC8 6092 693E</span><br></pre></td></tr></table></figure>
 <p>注意到这里报了一个 WARNING，因为我们导入的公钥没有可信的签名，无法证明其确实来自于 Linus Torvalds 和 Greg Kroah-Hartman。为了消除这个问题，我们可以选择使用 TOFU 信任对应的密钥：</p>
-<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs shell"><span class="hljs-meta prompt_"># </span><span class="language-bash">zer0ptr @ DESKTOP-9V45QK9 <span class="hljs-keyword">in</span> ~/Kernel [19:25:46]</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">gpg2 --tofu-policy good 38DBBDC86092693E</span><br>gpg: Changing TOFU trust policy for binding &lt;key: 647F28654894E3BD457199BE38DBBDC86092693E, user id: Greg Kroah-Hartman &lt;gregkh@kernel.org&gt;&gt; from good to good.<br></code></pre></td></tr></table></figure>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta prompt_"># </span><span class="language-bash">zer0ptr @ DESKTOP-9V45QK9 <span class="keyword">in</span> ~/Kernel [19:25:46]</span></span><br><span class="line"><span class="meta prompt_">$ </span><span class="language-bash">gpg2 --tofu-policy good 38DBBDC86092693E</span></span><br><span class="line">gpg: Changing TOFU trust policy for binding &lt;key: 647F28654894E3BD457199BE38DBBDC86092693E, user id: Greg Kroah-Hartman &lt;gregkh@kernel.org&gt;&gt; from good to good.</span><br></pre></td></tr></table></figure>
 <p>接下来我们重新对内核签名进行验证，现在可以发现已经没有报错了，说明这份内核源码是可信的：</p>
-<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs shell"><span class="hljs-meta prompt_"># </span><span class="language-bash">zer0ptr @ DESKTOP-9V45QK9 <span class="hljs-keyword">in</span> ~/Kernel [19:26:14]</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">      gpg2 --trust-model tofu --verify ./linux-6.12.16.tar.sign</span><br>gpg: assuming signed data in &#x27;./linux-6.12.16.tar&#x27;<br>gpg: Signature made Fri Feb 21 21:02:55 2025 CST<br>gpg:                using RSA key 647F28654894E3BD457199BE38DBBDC86092693E<br>gpg: Good signature from &quot;Greg Kroah-Hartman &lt;gregkh@kernel.org&gt;&quot; [full]<br>gpg: gregkh@kernel.org: Verified 1 signatures in the past 6 days.  Encrypted<br>     0 messages.<br></code></pre></td></tr></table></figure>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta prompt_"># </span><span class="language-bash">zer0ptr @ DESKTOP-9V45QK9 <span class="keyword">in</span> ~/Kernel [19:26:14]</span></span><br><span class="line"><span class="meta prompt_">$ </span><span class="language-bash">      gpg2 --trust-model tofu --verify ./linux-6.12.16.tar.sign</span></span><br><span class="line">gpg: assuming signed data in &#x27;./linux-6.12.16.tar&#x27;</span><br><span class="line">gpg: Signature made Fri Feb 21 21:02:55 2025 CST</span><br><span class="line">gpg:                using RSA key 647F28654894E3BD457199BE38DBBDC86092693E</span><br><span class="line">gpg: Good signature from &quot;Greg Kroah-Hartman &lt;gregkh@kernel.org&gt;&quot; [full]</span><br><span class="line">gpg: gregkh@kernel.org: Verified 1 signatures in the past 6 days.  Encrypted</span><br><span class="line">     0 messages.</span><br></pre></td></tr></table></figure>
 
 <h3 id="配置编译选项"><a href="#配置编译选项" class="headerlink" title="配置编译选项"></a>配置编译选项</h3><p>在正式进行内核源码编译之前，我们还需要准备一份编译选项，其包含了内核编译相关的配置，通常存放于源码目录下的 <code>.config</code> 文件中。不过我们不需要从零开始手动编写，而是可以通过内核的编译配置系统进行动态生成。</p>
 <p>通常情况下，我们在内核源码目录下使用如下命令进入图形化的内核配置面板， <strong>这也是最常用的内核配置方法</strong> ，其会读取 <code>.config</code> 文件的配置并允许我们在图形化的界面中进行修改，并在该文件不存在时则是会调用 <code>make defconfig</code> 先生成一份默认配置：</p>
 <blockquote>
 <p>需要注意，图形化配置界面依赖于 ncurses 库，这通常可以从你的发行版仓库安装。</p>
 </blockquote>
-<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs shell"><span class="hljs-meta prompt_"># </span><span class="language-bash">zer0ptr @ DESKTOP-9V45QK9 <span class="hljs-keyword">in</span> ~/Kernel/linux-6.12.16 [19:27:33]</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">make menuconfig</span><br></code></pre></td></tr></table></figure>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta prompt_"># </span><span class="language-bash">zer0ptr @ DESKTOP-9V45QK9 <span class="keyword">in</span> ~/Kernel/linux-6.12.16 [19:27:33]</span></span><br><span class="line"><span class="meta prompt_">$ </span><span class="language-bash">make menuconfig</span></span><br></pre></td></tr></table></figure>
 
 <p>由此我们可以知道以下命令会直接生成上面命令的默认输出结果——<code>make defconfig</code> 生成一份默认的内核配置，其会读取 <code>arch/架构/configs</code> 目录下的配置文件作为基础配置，其包括一份默认启用的内核功能以及驱动编译配置等，这通常会编译上绝大部分常见的驱动，并根据当前系统环境进行相应的微调（例如与硬件平台相关的一些配置）：</p>
-<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs shell">make defconfig<br></code></pre></td></tr></table></figure>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">make defconfig</span><br></pre></td></tr></table></figure>
 
 <p>相应地，你可以手动地为每个内核编译选项进行配置，下面的这个命令不会读取默认配置，而会逐条询问每一条内核配置是否开启，用户需要在命令行逐条回复 <code>y</code> （编译进内核）、<code>m</code> （作为内核模块编译，部分配置会提供该选项） 、<code>n</code>（不编译），如果你有较多的空闲时间且对内核架构有着较为完整的了解，可以考虑运行这个命令进行配置：</p>
-<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs shell">make config<br></code></pre></td></tr></table></figure>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">make config</span><br></pre></td></tr></table></figure>
 
 <p>此外，你可以使用如下的命令（任选一条）来动态检测当前环境所包含的内核模块（lsmod 命令所显示的内核模块），并在内核编译过程中仅编译这些模块，这通常适合嵌入式开发等需要定制化精简与裁剪内核的场景， 但往往不适合通用场景 ：</p>
-<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs shell">make localyesconfig # 将驱动编译到内核当中<br>make localmodconfig # 让驱动以独立内核模块的形式存在<br></code></pre></td></tr></table></figure>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">make localyesconfig # 将驱动编译到内核当中</span><br><span class="line">make localmodconfig # 让驱动以独立内核模块的形式存在</span><br></pre></td></tr></table></figure>
 
 <p>相对应的，如下命令（任选一条）会尽可能多地启用可用的内核选项，在生成的配置中包含了尽可能多的内核特性与驱动：</p>
-<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs shell">make allyesconfig # 将驱动编译到内核当中<br>make allmodconfig # 让驱动以独立内核模块的形式存在<br></code></pre></td></tr></table></figure>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">make allyesconfig # 将驱动编译到内核当中</span><br><span class="line">make allmodconfig # 让驱动以独立内核模块的形式存在</span><br></pre></td></tr></table></figure>
 
 <h4 id="调试相关选项"><a href="#调试相关选项" class="headerlink" title="调试相关选项"></a>调试相关选项</h4><p>这里我们主要关注调试方面的选项，依次进入到 Kernel hacking -&gt; Compile-time checks and compiler options，然后勾选如下选项 <code>Compile the kernel with debug info</code> ，以便于调试。这通常是默认开启的。</p>
 <p>如果要使用 kgdb 调试内核，则需要选中 <code>KGDB: kernel debugger</code>，并选中 KGDB 下的所有选项。</p>
 <h3 id="编译内核"><a href="#编译内核" class="headerlink" title="编译内核"></a>编译内核</h3><p>接下来我们进行内核镜像的编译，我们通常要获得的是压缩后的内核镜像文件 <code>bzImage</code> ，因此我们在源码目录下使用如下命令进行编译：</p>
-<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs shell">make bzImage<br></code></pre></td></tr></table></figure>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">make bzImage</span><br></pre></td></tr></table></figure>
 
 <p>此外，我们可以根据当前机器的配置使用多个线程进行编译，<code>-j</code> 参数指定了同时进行编译的内核数量，<code>(nproc)</code> 变量则通常代表你所使用的机器所拥有的硬件线程数：</p>
-<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs shell">make -j(nproc) bzImage<br></code></pre></td></tr></table></figure>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">make -j(nproc) bzImage</span><br></pre></td></tr></table></figure>
 
 <blockquote>
 <p>此外，你可以通过 <code>CC=</code> 来指定所使用的编译器，通过 <code>LD=</code> 来指定所使用的链接器，通过 <code>LLVM=</code> 来指定所使用的 <code>LLVM</code> 工具链所在目录。</p>
@@ -587,12 +219,12 @@
 <p>现在我们来开始编译叭，康康怎么个事</p>
 <blockquote>
 <p>可以用这个安装编译需要的常见依赖：</p>
-<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><code class="hljs shell">sudo apt install build-essential libncurses-dev libssl-dev \<br>                libelf-dev bison flex bc rsync kmod cpio \<br>                gcc make libc6-dev libc6-dev-i386<br></code></pre></td></tr></table></figure>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">sudo apt install build-essential libncurses-dev libssl-dev \</span><br><span class="line">                libelf-dev bison flex bc rsync kmod cpio \</span><br><span class="line">                gcc make libc6-dev libc6-dev-i386</span><br></pre></td></tr></table></figure>
 </blockquote>
-<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><code class="hljs shell"><span class="hljs-meta prompt_"># </span><span class="language-bash">zer0ptr @ DESKTOP-9V45QK9 <span class="hljs-keyword">in</span> ~/Kernel/linux-6.12.16 [19:36:43]</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">make defconfig</span><br><br>——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————<br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">zer0ptr @ DESKTOP-9V45QK9 <span class="hljs-keyword">in</span> ~/Kernel/linux-6.12.16 [19:39:14]</span><br><span class="hljs-meta prompt_">$ </span><span class="language-bash">make bzImage</span><br></code></pre></td></tr></table></figure>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta prompt_"># </span><span class="language-bash">zer0ptr @ DESKTOP-9V45QK9 <span class="keyword">in</span> ~/Kernel/linux-6.12.16 [19:36:43]</span></span><br><span class="line"><span class="meta prompt_">$ </span><span class="language-bash">make defconfig</span></span><br><span class="line"></span><br><span class="line">——————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————————</span><br><span class="line"><span class="meta prompt_"></span></span><br><span class="line"><span class="meta prompt_"># </span><span class="language-bash">zer0ptr @ DESKTOP-9V45QK9 <span class="keyword">in</span> ~/Kernel/linux-6.12.16 [19:39:14]</span></span><br><span class="line"><span class="meta prompt_">$ </span><span class="language-bash">make bzImage</span></span><br></pre></td></tr></table></figure>
 
 <p>最后，当终端出现如下信息时，说明编译完成：</p>
-<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs shell">Kernel: arch/x86/boot/bzImage is ready  (#1)<br></code></pre></td></tr></table></figure>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">Kernel: arch/x86/boot/bzImage is ready  (#1)</span><br></pre></td></tr></table></figure>
 
 
 <p>我们主要关注于编译产物中的两个文件：</p>
@@ -610,26 +242,26 @@
 <li><strong>uImage</strong>：uImage 是 U-boot 专用的镜像文件，它是在 zImage 之前加上了一个长度为 0x40 的 tag 而构成的。这个 tag 说明了这个镜像文件的类型、加载位置、生成时间、大小等信息。</li>
 </ul>
 <h2 id="编写一个-Loadable-Kernel-Module"><a href="#编写一个-Loadable-Kernel-Module" class="headerlink" title="编写一个 Loadable Kernel Module"></a>编写一个 Loadable Kernel Module</h2><h3 id="基本内核模块"><a href="#基本内核模块" class="headerlink" title="基本内核模块"></a>基本内核模块</h3><p>我们首先写一个基础的内核模块，源码文件结构组织如下：</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><code class="hljs text">$ tree .<br>.<br>├── Makefile<br>└── src<br>    ├── Kbuild<br>    └── main.c<br><br>2 directories, 3 files<br></code></pre></td></tr></table></figure>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">$ tree .</span><br><span class="line">.</span><br><span class="line">├── Makefile</span><br><span class="line">└── src</span><br><span class="line">    ├── Kbuild</span><br><span class="line">    └── main.c</span><br><span class="line"></span><br><span class="line">2 directories, 3 files</span><br></pre></td></tr></table></figure>
 
 <p>main.c 的内容如下，其定义了一个初始化函数 <code>a3kmod_init()</code> ，该函数会在模块载入时被调用，同时其定义了一个退出函数 <code>a3kmod_exit()</code> ，该函数会在模块被卸载时被调用：</p>
-<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-comment">/**</span><br><span class="hljs-comment"> * Copyright (c) 2025 arttnba3 &lt;arttnba@gmail.com&gt;</span><br><span class="hljs-comment"> * </span><br><span class="hljs-comment"> * This work is licensed under the terms of the GNU GPL, version 2 or later.</span><br><span class="hljs-comment">**/</span><br><br><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;linux/kernel.h&gt;</span></span><br><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;linux/module.h&gt;</span></span><br><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;linux/init.h&gt;</span></span><br><br><span class="hljs-type">static</span> __init <span class="hljs-type">int</span> <span class="hljs-title function_">a3kmod_init</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span><br>&#123;<br>    printk(KERN_INFO <span class="hljs-string">&quot;[a3kmod:] Hello kernel world!\n&quot;</span>);<br>    <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>;<br>&#125;<br><br><span class="hljs-type">static</span> __exit <span class="hljs-type">void</span> <span class="hljs-title function_">a3kmod_exit</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span><br>&#123;<br>    printk(KERN_INFO <span class="hljs-string">&quot;[a3kmod:] Goodbye kernel world!\n&quot;</span>);<br>&#125;<br><br>module_init(a3kmod_init);<br>module_exit(a3kmod_exit);<br>MODULE_AUTHOR(<span class="hljs-string">&quot;arttnba3&quot;</span>);<br>MODULE_LICENSE(<span class="hljs-string">&quot;GPL v2&quot;</span>);<br></code></pre></td></tr></table></figure>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">/**</span></span><br><span class="line"><span class="comment"> * Copyright (c) 2025 arttnba3 &lt;arttnba@gmail.com&gt;</span></span><br><span class="line"><span class="comment"> * </span></span><br><span class="line"><span class="comment"> * This work is licensed under the terms of the GNU GPL, version 2 or later.</span></span><br><span class="line"><span class="comment">**/</span></span><br><span class="line"></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;linux/kernel.h&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;linux/module.h&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;linux/init.h&gt;</span></span></span><br><span class="line"></span><br><span class="line"><span class="type">static</span> __init <span class="type">int</span> <span class="title function_">a3kmod_init</span><span class="params">(<span class="type">void</span>)</span></span><br><span class="line">&#123;</span><br><span class="line">    printk(KERN_INFO <span class="string">&quot;[a3kmod:] Hello kernel world!\n&quot;</span>);</span><br><span class="line">    <span class="keyword">return</span> <span class="number">0</span>;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="type">static</span> __exit <span class="type">void</span> <span class="title function_">a3kmod_exit</span><span class="params">(<span class="type">void</span>)</span></span><br><span class="line">&#123;</span><br><span class="line">    printk(KERN_INFO <span class="string">&quot;[a3kmod:] Goodbye kernel world!\n&quot;</span>);</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line">module_init(a3kmod_init);</span><br><span class="line">module_exit(a3kmod_exit);</span><br><span class="line">MODULE_AUTHOR(<span class="string">&quot;arttnba3&quot;</span>);</span><br><span class="line">MODULE_LICENSE(<span class="string">&quot;GPL v2&quot;</span>);</span><br></pre></td></tr></table></figure>
 
-<h4 id="Kbuild-构建系统"><a href="#Kbuild-构建系统" class="headerlink" title="Kbuild 构建系统"></a>Kbuild 构建系统</h4><p><a target="_blank" rel="noopener" href="https://docs.kernel.org/kbuild/kbuild.html">Kbuild</a> 是 Linux kernel 构建系统的一部分，简而言之，当我们在源码目录下编写了 <code>Kbuild</code> 文件之后，在编译时 Linux kernel 的编译基础设施便会根据 <code>Kbuild</code> 来自动地编译好我们的内核模块，若没有 <code>Kbuild</code> 则会选择寻找 <code>Makefile</code> 。</p>
-<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><code class="hljs shell"><span class="hljs-meta prompt_"># </span><span class="language-bash">module name</span><br>MODULE_NAME ?= a3kmod<br>obj-m += $(MODULE_NAME).o<br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">compiler flags</span><br>ccflags-y += -I$(src)/include<br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">entry point</span><br><span class="hljs-meta prompt_">$</span><span class="language-bash">(MODULE_NAME)-y += main.o</span><br></code></pre></td></tr></table></figure>
+<h4 id="Kbuild-构建系统"><a href="#Kbuild-构建系统" class="headerlink" title="Kbuild 构建系统"></a>Kbuild 构建系统</h4><p><span class="exturl" data-url="aHR0cHM6Ly9kb2NzLmtlcm5lbC5vcmcva2J1aWxkL2tidWlsZC5odG1s">Kbuild</span> 是 Linux kernel 构建系统的一部分，简而言之，当我们在源码目录下编写了 <code>Kbuild</code> 文件之后，在编译时 Linux kernel 的编译基础设施便会根据 <code>Kbuild</code> 来自动地编译好我们的内核模块，若没有 <code>Kbuild</code> 则会选择寻找 <code>Makefile</code> 。</p>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta prompt_"># </span><span class="language-bash">module name</span></span><br><span class="line">MODULE_NAME ?= a3kmod</span><br><span class="line">obj-m += $(MODULE_NAME).o</span><br><span class="line"><span class="meta prompt_"></span></span><br><span class="line"><span class="meta prompt_"># </span><span class="language-bash">compiler flags</span></span><br><span class="line">ccflags-y += -I$(src)/include</span><br><span class="line"><span class="meta prompt_"></span></span><br><span class="line"><span class="meta prompt_"># </span><span class="language-bash">entry point</span></span><br><span class="line"><span class="meta prompt_">$</span><span class="language-bash">(MODULE_NAME)-y += main.o</span></span><br></pre></td></tr></table></figure>
 <p>各符号说明如下：</p>
 <ul>
 <li><p><code>MODULE_NAME</code> ：一个简单的自定义变量，我们用来定义我们的模块名。</p>
 </li>
 <li><p><code>obj-m</code> ：这个符号用来指定要被编译的内核模块列表，<code>+=</code> 意味着添加上我们的内核模块，而 <code>$(MODULE_NAME).o</code> 则是我们的内核模块编译的后期产物，这通常由单个或多个目标文件合并而成，最后会被链接为 $(MODULE_NAME).ko 文件，也就是我们所熟悉的 LKM ELF；如果要将模块编译进内核 ELF 文件（vmlinux）中，则应当使用 <code>obj-y</code>。</p>
 </li>
-<li><p><code>ccflags-y</code> ：<code>ccflags</code> 意味着编译选项，<code>-y</code> 意味着开启的编译选项，这里我们添加了 <code>-I</code> 选项以引入我们自己的头文件目录（只是作为示范，本节实际上不涉及复杂代码结构），更多编译选项可以参见 <a target="_blank" rel="noopener" href="https://gcc.gnu.org/onlinedocs/gcc/Invoking-GCC.html">GCC</a> 的文档。</p>
+<li><p><code>ccflags-y</code> ：<code>ccflags</code> 意味着编译选项，<code>-y</code> 意味着开启的编译选项，这里我们添加了 <code>-I</code> 选项以引入我们自己的头文件目录（只是作为示范，本节实际上不涉及复杂代码结构），更多编译选项可以参见 <span class="exturl" data-url="aHR0cHM6Ly9nY2MuZ251Lm9yZy9vbmxpbmVkb2NzL2djYy9JbnZva2luZy1HQ0MuaHRtbA==">GCC</span> 的文档。</p>
 </li>
 <li><p><code>$(MODULE_NAME)-y</code> ：<code>$(MODULE_NAME).o</code> 所需要的目标文件，<code>-y</code> 意味着编译过程需要该文件，这里我们加入了一个 <code>main.o</code> ，意味着我们的源码目录下应当有一个 <code>main.c</code>。</p>
 </li>
 </ul>
 <p>相应地，由于我们已经在 Kbuild 当中指示了模块的构建行为，我们只需要在源码根目录的 Makefile 当中写入通用性内容，这里我们的 Makefile 写入如下：</p>
-<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><code class="hljs shell"><span class="hljs-meta prompt_"># </span><span class="language-bash">SPDX-License-Identifier: GPL-2.0</span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">Copyright (c) 2025 arttnba3 &lt;arttnba@gmail.com&gt;</span><br><br>A3KMOD_ROOT_DIR=$(shell pwd)<br>A3KMOD_SRC_DIR=$(A3KMOD_ROOT_DIR)/src<br>LINUX_KERNEL_SRC=/lib/modules/$(shell uname -r)/build<br><br>all:<br>    @$(MAKE) -C $(LINUX_KERNEL_SRC) M=$(A3KMOD_SRC_DIR) modules<br><br>clean:<br>    @$(MAKE) -C $(LINUX_KERNEL_SRC) M=$(A3KMOD_SRC_DIR) clean<br><br>.PHONY: clean<br></code></pre></td></tr></table></figure>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta prompt_"># </span><span class="language-bash">SPDX-License-Identifier: GPL-2.0</span></span><br><span class="line"><span class="meta prompt_"># </span><span class="language-bash">Copyright (c) 2025 arttnba3 &lt;arttnba@gmail.com&gt;</span></span><br><span class="line"></span><br><span class="line">A3KMOD_ROOT_DIR=$(shell pwd)</span><br><span class="line">A3KMOD_SRC_DIR=$(A3KMOD_ROOT_DIR)/src</span><br><span class="line">LINUX_KERNEL_SRC=/lib/modules/$(shell uname -r)/build</span><br><span class="line"></span><br><span class="line">all:</span><br><span class="line">    @$(MAKE) -C $(LINUX_KERNEL_SRC) M=$(A3KMOD_SRC_DIR) modules</span><br><span class="line"></span><br><span class="line">clean:</span><br><span class="line">    @$(MAKE) -C $(LINUX_KERNEL_SRC) M=$(A3KMOD_SRC_DIR) clean</span><br><span class="line"></span><br><span class="line">.PHONY: clean</span><br></pre></td></tr></table></figure>
 
 <p>简要说明如下（想更详细了解可自行深入学习 Makefile 语法）：</p>
 <ul>
@@ -651,610 +283,393 @@
 </li>
 </ul>
 <h4 id="编译内核模块"><a href="#编译内核模块" class="headerlink" title="编译内核模块"></a>编译内核模块</h4><p>完成这些之后，我们便能开始编译内核模块了，我们只需要运行如下命令：</p>
-<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs shell">make -j$(nproc) all<br></code></pre></td></tr></table></figure>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">make -j$(nproc) all</span><br></pre></td></tr></table></figure>
 <p>如果你使用的是自行下载编译的内核源码，则在编译内核模块之前，你还需要在内核源码目录下先执行该命令：</p>
-<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs shell">make -j$(nproc) modules<br></code></pre></td></tr></table></figure>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">make -j$(nproc) modules</span><br></pre></td></tr></table></figure>
 
 <h4 id="内核模块的载入与卸载"><a href="#内核模块的载入与卸载" class="headerlink" title="内核模块的载入与卸载"></a>内核模块的载入与卸载</h4><p>我们可以通过 <code>insmod</code> 命令直接载入一个内核模块：</p>
-<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs shell">sudo insmod a3kmod.ko<br></code></pre></td></tr></table></figure>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">sudo insmod a3kmod.ko</span><br></pre></td></tr></table></figure>
 
 <p>类似地，我们可以使用 <code>rmmod</code> 命令卸载一个内核模块：</p>
-<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><code class="hljs shell">sudo rmmod a3kmod<br></code></pre></td></tr></table></figure>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">sudo rmmod a3kmod</span><br></pre></td></tr></table></figure>
 
 <h3 id="提供用户态接口"><a href="#提供用户态接口" class="headerlink" title="提供用户态接口"></a>提供用户态接口</h3><p>接下来我们为我们的内核模块添加可供用户态应用程序交互的方式，一个比较常见的方式是我们的内核模块在载入后创建一个虚拟文件节点，用户态应用程序打开该节点后通过 <code>read()</code> 、 <code>write()</code> 、 <code>ioctl()</code> 等系统调用进行交互。</p>
 <p>本节我们简单介绍如何创建一个可供用户态交互的 procfs （ Process file system ）的文件节点。</p>
 <h4 id="文件节点交互"><a href="#文件节点交互" class="headerlink" title="文件节点交互"></a>文件节点交互</h4><p>我们的文件节点支持通过 <code>read()</code> 、 <code>write()</code>、 <code>ioctl()</code> 等系统调用进行交互，而这实际上需要我们在内核空间当中定义相应的操作函数。对于 procfs 而言，其支持的操作通过 <code>struct proc_ops</code> 这一函数表进行定义：</p>
-<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">proc_ops</span> &#123;</span><br>    <span class="hljs-type">unsigned</span> <span class="hljs-type">int</span> proc_flags;<br>    <span class="hljs-type">int</span> (*proc_open)(<span class="hljs-keyword">struct</span> inode *, <span class="hljs-keyword">struct</span> file *);<br>    <span class="hljs-type">ssize_t</span> (*proc_read)(<span class="hljs-keyword">struct</span> file *, <span class="hljs-type">char</span> __user *, <span class="hljs-type">size_t</span>, <span class="hljs-type">loff_t</span> *);<br>    <span class="hljs-type">ssize_t</span> (*proc_read_iter)(<span class="hljs-keyword">struct</span> kiocb *, <span class="hljs-keyword">struct</span> iov_iter *);<br>    <span class="hljs-type">ssize_t</span> (*proc_write)(<span class="hljs-keyword">struct</span> file *, <span class="hljs-type">const</span> <span class="hljs-type">char</span> __user *, <span class="hljs-type">size_t</span>, <span class="hljs-type">loff_t</span> *);<br>    <span class="hljs-comment">/* mandatory unless nonseekable_open() or equivalent is used */</span><br>    <span class="hljs-type">loff_t</span>  (*proc_lseek)(<span class="hljs-keyword">struct</span> file *, <span class="hljs-type">loff_t</span>, <span class="hljs-type">int</span>);<br>    <span class="hljs-type">int</span> (*proc_release)(<span class="hljs-keyword">struct</span> inode *, <span class="hljs-keyword">struct</span> file *);<br>    <span class="hljs-type">__poll_t</span> (*proc_poll)(<span class="hljs-keyword">struct</span> file *, <span class="hljs-keyword">struct</span> poll_table_struct *);<br>    <span class="hljs-type">long</span>    (*proc_ioctl)(<span class="hljs-keyword">struct</span> file *, <span class="hljs-type">unsigned</span> <span class="hljs-type">int</span>, <span class="hljs-type">unsigned</span> <span class="hljs-type">long</span>);<br><span class="hljs-meta">#<span class="hljs-keyword">ifdef</span> CONFIG_COMPAT</span><br>    <span class="hljs-type">long</span>    (*proc_compat_ioctl)(<span class="hljs-keyword">struct</span> file *, <span class="hljs-type">unsigned</span> <span class="hljs-type">int</span>, <span class="hljs-type">unsigned</span> <span class="hljs-type">long</span>);<br><span class="hljs-meta">#<span class="hljs-keyword">endif</span></span><br>    <span class="hljs-type">int</span> (*proc_mmap)(<span class="hljs-keyword">struct</span> file *, <span class="hljs-keyword">struct</span> vm_area_struct *);<br>    <span class="hljs-type">unsigned</span> <span class="hljs-title function_">long</span> <span class="hljs-params">(*proc_get_unmapped_area)</span><span class="hljs-params">(<span class="hljs-keyword">struct</span> file *, <span class="hljs-type">unsigned</span> <span class="hljs-type">long</span>, <span class="hljs-type">unsigned</span> <span class="hljs-type">long</span>, <span class="hljs-type">unsigned</span> <span class="hljs-type">long</span>, <span class="hljs-type">unsigned</span> <span class="hljs-type">long</span>)</span>;<br>&#125; __randomize_layout;<br></code></pre></td></tr></table></figure>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><span class="line"><span class="class"><span class="keyword">struct</span> <span class="title">proc_ops</span> &#123;</span></span><br><span class="line">    <span class="type">unsigned</span> <span class="type">int</span> proc_flags;</span><br><span class="line">    <span class="type">int</span> (*proc_open)(<span class="keyword">struct</span> inode *, <span class="keyword">struct</span> file *);</span><br><span class="line">    <span class="type">ssize_t</span> (*proc_read)(<span class="keyword">struct</span> file *, <span class="type">char</span> __user *, <span class="type">size_t</span>, <span class="type">loff_t</span> *);</span><br><span class="line">    <span class="type">ssize_t</span> (*proc_read_iter)(<span class="keyword">struct</span> kiocb *, <span class="keyword">struct</span> iov_iter *);</span><br><span class="line">    <span class="type">ssize_t</span> (*proc_write)(<span class="keyword">struct</span> file *, <span class="type">const</span> <span class="type">char</span> __user *, <span class="type">size_t</span>, <span class="type">loff_t</span> *);</span><br><span class="line">    <span class="comment">/* mandatory unless nonseekable_open() or equivalent is used */</span></span><br><span class="line">    <span class="type">loff_t</span>  (*proc_lseek)(<span class="keyword">struct</span> file *, <span class="type">loff_t</span>, <span class="type">int</span>);</span><br><span class="line">    <span class="type">int</span> (*proc_release)(<span class="keyword">struct</span> inode *, <span class="keyword">struct</span> file *);</span><br><span class="line">    <span class="type">__poll_t</span> (*proc_poll)(<span class="keyword">struct</span> file *, <span class="keyword">struct</span> poll_table_struct *);</span><br><span class="line">    <span class="type">long</span>    (*proc_ioctl)(<span class="keyword">struct</span> file *, <span class="type">unsigned</span> <span class="type">int</span>, <span class="type">unsigned</span> <span class="type">long</span>);</span><br><span class="line"><span class="meta">#<span class="keyword">ifdef</span> CONFIG_COMPAT</span></span><br><span class="line">    <span class="type">long</span>    (*proc_compat_ioctl)(<span class="keyword">struct</span> file *, <span class="type">unsigned</span> <span class="type">int</span>, <span class="type">unsigned</span> <span class="type">long</span>);</span><br><span class="line"><span class="meta">#<span class="keyword">endif</span></span></span><br><span class="line">    <span class="type">int</span> (*proc_mmap)(<span class="keyword">struct</span> file *, <span class="keyword">struct</span> vm_area_struct *);</span><br><span class="line">    <span class="type">unsigned</span> <span class="title function_">long</span> <span class="params">(*proc_get_unmapped_area)</span><span class="params">(<span class="keyword">struct</span> file *, <span class="type">unsigned</span> <span class="type">long</span>, <span class="type">unsigned</span> <span class="type">long</span>, <span class="type">unsigned</span> <span class="type">long</span>, <span class="type">unsigned</span> <span class="type">long</span>)</span>;</span><br><span class="line">&#125; __randomize_layout;</span><br></pre></td></tr></table></figure>
 
 <p>这里我们简单地为 <code>proc_read()</code> 与 <code>proc_write()</code> 实现对应的函数原型，其功能为拷贝数据到用户进程以及从用户进程读取数据，并将函数指针放入我们的 <code>proc_ops</code> 中：</p>
-<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;linux/proc_fs.h&gt;</span></span><br><br><span class="hljs-meta">#<span class="hljs-keyword">define</span> A3KMOD_BUF_SZ 0x1000</span><br><span class="hljs-type">static</span> <span class="hljs-type">char</span> a3kmod_buf[A3KMOD_BUF_SZ] = &#123; <span class="hljs-number">0</span> &#125;;<br><br><span class="hljs-type">static</span> <span class="hljs-type">ssize_t</span> <span class="hljs-title function_">a3kmod_proc_read</span><br><span class="hljs-params">(<span class="hljs-keyword">struct</span> file *file, <span class="hljs-type">char</span> __user *ubuf, <span class="hljs-type">size_t</span> size, <span class="hljs-type">loff_t</span> *ppos)</span><br>&#123;<br>    <span class="hljs-type">ssize_t</span> err;<br>    <span class="hljs-type">size_t</span> end_loc, copied;<br><br>    end_loc = size + (*ppos);<br>    <span class="hljs-keyword">if</span> (end_loc &lt; size || (*ppos) &gt; A3KMOD_BUF_SZ) &#123;<br>        <span class="hljs-keyword">return</span> -EINVAL;<br>    &#125;<br><br>    <span class="hljs-keyword">if</span> (end_loc &gt; A3KMOD_BUF_SZ) &#123;<br>        end_loc = A3KMOD_BUF_SZ;<br>    &#125;<br><br>    copied = end_loc - (*ppos);<br>    <span class="hljs-keyword">if</span> (copied == <span class="hljs-number">0</span>) &#123;<br>        <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>;   <span class="hljs-comment">// EOF</span><br>    &#125;<br><br>    err = copy_to_user(ubuf, &amp;a3kmod_buf[*ppos], copied);<br>    <span class="hljs-keyword">if</span> (err != <span class="hljs-number">0</span>) &#123;<br>        <span class="hljs-keyword">return</span> err;<br>    &#125;<br><br>    *ppos = end_loc;<br><br>    <span class="hljs-keyword">return</span> copied;<br>&#125;<br><br><span class="hljs-type">static</span> <span class="hljs-type">ssize_t</span> <span class="hljs-title function_">a3kmod_proc_write</span><br><span class="hljs-params">(<span class="hljs-keyword">struct</span> file *file, <span class="hljs-type">const</span> <span class="hljs-type">char</span> __user *ubuf, <span class="hljs-type">size_t</span> size, <span class="hljs-type">loff_t</span> *ppos)</span><br>&#123;<br>    <span class="hljs-type">ssize_t</span> err;<br>    <span class="hljs-type">size_t</span> end_loc, copied;<br><br>    end_loc = size + (*ppos);<br>    <span class="hljs-keyword">if</span> (end_loc &lt; size || (*ppos) &gt; A3KMOD_BUF_SZ) &#123;<br>        <span class="hljs-keyword">return</span> -EINVAL;<br>    &#125;<br><br>    <span class="hljs-keyword">if</span> (end_loc &gt; A3KMOD_BUF_SZ) &#123;<br>        end_loc = A3KMOD_BUF_SZ;<br>    &#125;<br><br>    copied = end_loc - (*ppos);<br>    <span class="hljs-keyword">if</span> (copied == <span class="hljs-number">0</span>) &#123;<br>        <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>;   <span class="hljs-comment">// EOF</span><br>    &#125;<br><br>    err = copy_from_user(&amp;a3kmod_buf[*ppos], ubuf, copied);<br>    <span class="hljs-keyword">if</span> (err != <span class="hljs-number">0</span>) &#123;<br>        <span class="hljs-keyword">return</span> err;<br>    &#125;<br><br>    *ppos = end_loc;<br><br>    <span class="hljs-keyword">return</span> copied;<br>&#125;<br><br><span class="hljs-type">static</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">proc_ops</span> <span class="hljs-title">a3kmod_proc_ops</span> =</span> &#123;<br>    .proc_read = a3kmod_proc_read,<br>    .proc_write = a3kmod_proc_write,<br>&#125;;<br></code></pre></td></tr></table></figure>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;linux/proc_fs.h&gt;</span></span></span><br><span class="line"></span><br><span class="line"><span class="meta">#<span class="keyword">define</span> A3KMOD_BUF_SZ 0x1000</span></span><br><span class="line"><span class="type">static</span> <span class="type">char</span> a3kmod_buf[A3KMOD_BUF_SZ] = &#123; <span class="number">0</span> &#125;;</span><br><span class="line"></span><br><span class="line"><span class="type">static</span> <span class="type">ssize_t</span> <span class="title function_">a3kmod_proc_read</span></span><br><span class="line"><span class="params">(<span class="keyword">struct</span> file *file, <span class="type">char</span> __user *ubuf, <span class="type">size_t</span> size, <span class="type">loff_t</span> *ppos)</span></span><br><span class="line">&#123;</span><br><span class="line">    <span class="type">ssize_t</span> err;</span><br><span class="line">    <span class="type">size_t</span> end_loc, copied;</span><br><span class="line"></span><br><span class="line">    end_loc = size + (*ppos);</span><br><span class="line">    <span class="keyword">if</span> (end_loc &lt; size || (*ppos) &gt; A3KMOD_BUF_SZ) &#123;</span><br><span class="line">        <span class="keyword">return</span> -EINVAL;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> (end_loc &gt; A3KMOD_BUF_SZ) &#123;</span><br><span class="line">        end_loc = A3KMOD_BUF_SZ;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    copied = end_loc - (*ppos);</span><br><span class="line">    <span class="keyword">if</span> (copied == <span class="number">0</span>) &#123;</span><br><span class="line">        <span class="keyword">return</span> <span class="number">0</span>;   <span class="comment">// EOF</span></span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    err = copy_to_user(ubuf, &amp;a3kmod_buf[*ppos], copied);</span><br><span class="line">    <span class="keyword">if</span> (err != <span class="number">0</span>) &#123;</span><br><span class="line">        <span class="keyword">return</span> err;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    *ppos = end_loc;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">return</span> copied;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="type">static</span> <span class="type">ssize_t</span> <span class="title function_">a3kmod_proc_write</span></span><br><span class="line"><span class="params">(<span class="keyword">struct</span> file *file, <span class="type">const</span> <span class="type">char</span> __user *ubuf, <span class="type">size_t</span> size, <span class="type">loff_t</span> *ppos)</span></span><br><span class="line">&#123;</span><br><span class="line">    <span class="type">ssize_t</span> err;</span><br><span class="line">    <span class="type">size_t</span> end_loc, copied;</span><br><span class="line"></span><br><span class="line">    end_loc = size + (*ppos);</span><br><span class="line">    <span class="keyword">if</span> (end_loc &lt; size || (*ppos) &gt; A3KMOD_BUF_SZ) &#123;</span><br><span class="line">        <span class="keyword">return</span> -EINVAL;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> (end_loc &gt; A3KMOD_BUF_SZ) &#123;</span><br><span class="line">        end_loc = A3KMOD_BUF_SZ;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    copied = end_loc - (*ppos);</span><br><span class="line">    <span class="keyword">if</span> (copied == <span class="number">0</span>) &#123;</span><br><span class="line">        <span class="keyword">return</span> <span class="number">0</span>;   <span class="comment">// EOF</span></span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    err = copy_from_user(&amp;a3kmod_buf[*ppos], ubuf, copied);</span><br><span class="line">    <span class="keyword">if</span> (err != <span class="number">0</span>) &#123;</span><br><span class="line">        <span class="keyword">return</span> err;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    *ppos = end_loc;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">return</span> copied;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="type">static</span> <span class="class"><span class="keyword">struct</span> <span class="title">proc_ops</span> <span class="title">a3kmod_proc_ops</span> =</span> &#123;</span><br><span class="line">    .proc_read = a3kmod_proc_read,</span><br><span class="line">    .proc_write = a3kmod_proc_write,</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
 
 <h4 id="创建文件节点"><a href="#创建文件节点" class="headerlink" title="创建文件节点"></a>创建文件节点</h4><p>我们在模块初始化函数中调用 <code>proc_create()</code> 创建我们的 procfs 文件节点，各个参数分别指定了节点名、权限、父节点（为 NULL 则挂到 procfs 的根节点）、函数表，并在模块卸载时销毁该节点：</p>
-<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-type">static</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">proc_dir_entry</span> *<span class="hljs-title">a3kmod_proc_dir_entry</span>;</span><br><br><span class="hljs-type">static</span> __init <span class="hljs-type">int</span> <span class="hljs-title function_">a3kmod_init</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span><br>&#123;<br>    printk(KERN_INFO <span class="hljs-string">&quot;[a3kmod:] Hello kernel world!\n&quot;</span>);<br>    a3kmod_proc_dir_entry = proc_create(<span class="hljs-string">&quot;a3kmod&quot;</span>, <span class="hljs-number">0666</span>, <span class="hljs-literal">NULL</span>, &amp;a3kmod_proc_ops);<br>    <span class="hljs-keyword">if</span> (IS_ERR(a3kmod_proc_dir_entry)) &#123;<br>        <span class="hljs-keyword">return</span> PTR_ERR(a3kmod_proc_dir_entry);<br>    &#125;<br><br>    <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>;<br>&#125;<br><br><span class="hljs-type">static</span> __exit <span class="hljs-type">void</span> <span class="hljs-title function_">a3kmod_exit</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span><br>&#123;<br>    printk(KERN_INFO <span class="hljs-string">&quot;[a3kmod:] Goodbye kernel world!\n&quot;</span>);<br>    proc_remove(a3kmod_proc_dir_entry);<br>&#125;<br></code></pre></td></tr></table></figure>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">static</span> <span class="class"><span class="keyword">struct</span> <span class="title">proc_dir_entry</span> *<span class="title">a3kmod_proc_dir_entry</span>;</span></span><br><span class="line"></span><br><span class="line"><span class="type">static</span> __init <span class="type">int</span> <span class="title function_">a3kmod_init</span><span class="params">(<span class="type">void</span>)</span></span><br><span class="line">&#123;</span><br><span class="line">    printk(KERN_INFO <span class="string">&quot;[a3kmod:] Hello kernel world!\n&quot;</span>);</span><br><span class="line">    a3kmod_proc_dir_entry = proc_create(<span class="string">&quot;a3kmod&quot;</span>, <span class="number">0666</span>, <span class="literal">NULL</span>, &amp;a3kmod_proc_ops);</span><br><span class="line">    <span class="keyword">if</span> (IS_ERR(a3kmod_proc_dir_entry)) &#123;</span><br><span class="line">        <span class="keyword">return</span> PTR_ERR(a3kmod_proc_dir_entry);</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">return</span> <span class="number">0</span>;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="type">static</span> __exit <span class="type">void</span> <span class="title function_">a3kmod_exit</span><span class="params">(<span class="type">void</span>)</span></span><br><span class="line">&#123;</span><br><span class="line">    printk(KERN_INFO <span class="string">&quot;[a3kmod:] Goodbye kernel world!\n&quot;</span>);</span><br><span class="line">    proc_remove(a3kmod_proc_dir_entry);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
 
 <p>上述过程中主要就是修改了 <code>main.c</code>，其完整内容如下：</p>
-<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br><span class="line">97</span><br><span class="line">98</span><br><span class="line">99</span><br><span class="line">100</span><br><span class="line">101</span><br><span class="line">102</span><br><span class="line">103</span><br><span class="line">104</span><br><span class="line">105</span><br><span class="line">106</span><br><span class="line">107</span><br><span class="line">108</span><br></pre></td><td class="code"><pre><code class="hljs c"><span class="hljs-comment">/**</span><br><span class="hljs-comment"> * Copyright (c) 2025 arttnba3 &lt;arttnba@gmail.com&gt;</span><br><span class="hljs-comment"> *</span><br><span class="hljs-comment"> * This work is licensed under the terms of the GNU GPL, version 2 or later.</span><br><span class="hljs-comment"> */</span><br><br><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;linux/kernel.h&gt;</span></span><br><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;linux/module.h&gt;</span></span><br><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;linux/init.h&gt;</span></span><br><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;linux/proc_fs.h&gt;</span>    <span class="hljs-comment">// 提供 proc_create, proc_remove</span></span><br><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;linux/uaccess.h&gt;</span>    <span class="hljs-comment">// 提供 copy_to_user, copy_from_user</span></span><br><br><span class="hljs-meta">#<span class="hljs-keyword">define</span> A3KMOD_BUF_SZ 0x1000</span><br><span class="hljs-type">static</span> <span class="hljs-type">char</span> a3kmod_buf[A3KMOD_BUF_SZ] = &#123; <span class="hljs-number">0</span> &#125;;<br><br><span class="hljs-comment">// proc_ops 结构体声明（需要放在函数前面）</span><br><span class="hljs-type">static</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">proc_dir_entry</span> *<span class="hljs-title">a3kmod_proc_dir_entry</span>;</span><br><br><span class="hljs-comment">// 读函数：将内核数据拷贝到用户空间</span><br><span class="hljs-type">static</span> <span class="hljs-type">ssize_t</span> <span class="hljs-title function_">a3kmod_proc_read</span><span class="hljs-params">(<span class="hljs-keyword">struct</span> file *file, <span class="hljs-type">char</span> __user *ubuf,</span><br><span class="hljs-params">                                <span class="hljs-type">size_t</span> size, <span class="hljs-type">loff_t</span> *ppos)</span><br>&#123;<br>    <span class="hljs-type">ssize_t</span> err;<br>    <span class="hljs-type">size_t</span> end_loc, copied;<br><br>    end_loc = size + (*ppos);<br>    <span class="hljs-keyword">if</span> (end_loc &lt; size || (*ppos) &gt; A3KMOD_BUF_SZ) &#123;<br>        <span class="hljs-keyword">return</span> -EINVAL;<br>    &#125;<br><br>    <span class="hljs-keyword">if</span> (end_loc &gt; A3KMOD_BUF_SZ) &#123;<br>        end_loc = A3KMOD_BUF_SZ;<br>    &#125;<br><br>    copied = end_loc - (*ppos);<br>    <span class="hljs-keyword">if</span> (copied == <span class="hljs-number">0</span>) &#123;<br>        <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>;   <span class="hljs-comment">// EOF</span><br>    &#125;<br><br>    err = copy_to_user(ubuf, &amp;a3kmod_buf[*ppos], copied);<br>    <span class="hljs-keyword">if</span> (err != <span class="hljs-number">0</span>) &#123;<br>        <span class="hljs-keyword">return</span> err;<br>    &#125;<br><br>    *ppos = end_loc;<br>    <span class="hljs-keyword">return</span> copied;<br>&#125;<br><br><span class="hljs-comment">// 写函数：从用户空间拷贝数据到内核</span><br><span class="hljs-type">static</span> <span class="hljs-type">ssize_t</span> <span class="hljs-title function_">a3kmod_proc_write</span><span class="hljs-params">(<span class="hljs-keyword">struct</span> file *file, <span class="hljs-type">const</span> <span class="hljs-type">char</span> __user *ubuf,</span><br><span class="hljs-params">                                 <span class="hljs-type">size_t</span> size, <span class="hljs-type">loff_t</span> *ppos)</span><br>&#123;<br>    <span class="hljs-type">ssize_t</span> err;<br>    <span class="hljs-type">size_t</span> end_loc, copied;<br><br>    end_loc = size + (*ppos);<br>    <span class="hljs-keyword">if</span> (end_loc &lt; size || (*ppos) &gt; A3KMOD_BUF_SZ) &#123;<br>        <span class="hljs-keyword">return</span> -EINVAL;<br>    &#125;<br><br>    <span class="hljs-keyword">if</span> (end_loc &gt; A3KMOD_BUF_SZ) &#123;<br>        end_loc = A3KMOD_BUF_SZ;<br>    &#125;<br><br>    copied = end_loc - (*ppos);<br>    <span class="hljs-keyword">if</span> (copied == <span class="hljs-number">0</span>) &#123;<br>        <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>;   <span class="hljs-comment">// EOF</span><br>    &#125;<br><br>    err = copy_from_user(&amp;a3kmod_buf[*ppos], ubuf, copied);<br>    <span class="hljs-keyword">if</span> (err != <span class="hljs-number">0</span>) &#123;<br>        <span class="hljs-keyword">return</span> err;<br>    &#125;<br><br>    *ppos = end_loc;<br>    <span class="hljs-keyword">return</span> copied;<br>&#125;<br><br><span class="hljs-comment">// 操作函数表</span><br><span class="hljs-type">static</span> <span class="hljs-class"><span class="hljs-keyword">struct</span> <span class="hljs-title">proc_ops</span> <span class="hljs-title">a3kmod_proc_ops</span> =</span> &#123;<br>    .proc_read = a3kmod_proc_read,<br>    .proc_write = a3kmod_proc_write,<br>&#125;;<br><br><span class="hljs-comment">// 初始化函数（模块加载时调用）</span><br><span class="hljs-type">static</span> __init <span class="hljs-type">int</span> <span class="hljs-title function_">a3kmod_init</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span><br>&#123;<br>    printk(KERN_INFO <span class="hljs-string">&quot;[a3kmod:] Hello kernel world!\n&quot;</span>);<br><br>    a3kmod_proc_dir_entry = proc_create(<span class="hljs-string">&quot;a3kmod&quot;</span>, <span class="hljs-number">0666</span>, <span class="hljs-literal">NULL</span>, &amp;a3kmod_proc_ops);<br>    <span class="hljs-keyword">if</span> (IS_ERR(a3kmod_proc_dir_entry)) &#123;<br>        <span class="hljs-keyword">return</span> PTR_ERR(a3kmod_proc_dir_entry);<br>    &#125;<br><br>    <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>;<br>&#125;<br><br><span class="hljs-comment">// 退出函数（模块卸载时调用）</span><br><span class="hljs-type">static</span> __exit <span class="hljs-type">void</span> <span class="hljs-title function_">a3kmod_exit</span><span class="hljs-params">(<span class="hljs-type">void</span>)</span><br>&#123;<br>    printk(KERN_INFO <span class="hljs-string">&quot;[a3kmod:] Goodbye kernel world!\n&quot;</span>);<br>    proc_remove(a3kmod_proc_dir_entry);<br>&#125;<br><br>module_init(a3kmod_init);<br>module_exit(a3kmod_exit);<br>MODULE_AUTHOR(<span class="hljs-string">&quot;arttnba3&quot;</span>);<br>MODULE_LICENSE(<span class="hljs-string">&quot;GPL v2&quot;</span>);<br></code></pre></td></tr></table></figure>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br><span class="line">78</span><br><span class="line">79</span><br><span class="line">80</span><br><span class="line">81</span><br><span class="line">82</span><br><span class="line">83</span><br><span class="line">84</span><br><span class="line">85</span><br><span class="line">86</span><br><span class="line">87</span><br><span class="line">88</span><br><span class="line">89</span><br><span class="line">90</span><br><span class="line">91</span><br><span class="line">92</span><br><span class="line">93</span><br><span class="line">94</span><br><span class="line">95</span><br><span class="line">96</span><br><span class="line">97</span><br><span class="line">98</span><br><span class="line">99</span><br><span class="line">100</span><br><span class="line">101</span><br><span class="line">102</span><br><span class="line">103</span><br><span class="line">104</span><br><span class="line">105</span><br><span class="line">106</span><br><span class="line">107</span><br><span class="line">108</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">/**</span></span><br><span class="line"><span class="comment"> * Copyright (c) 2025 arttnba3 &lt;arttnba@gmail.com&gt;</span></span><br><span class="line"><span class="comment"> *</span></span><br><span class="line"><span class="comment"> * This work is licensed under the terms of the GNU GPL, version 2 or later.</span></span><br><span class="line"><span class="comment"> */</span></span><br><span class="line"></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;linux/kernel.h&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;linux/module.h&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;linux/init.h&gt;</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;linux/proc_fs.h&gt;</span>    <span class="comment">// 提供 proc_create, proc_remove</span></span></span><br><span class="line"><span class="meta">#<span class="keyword">include</span> <span class="string">&lt;linux/uaccess.h&gt;</span>    <span class="comment">// 提供 copy_to_user, copy_from_user</span></span></span><br><span class="line"></span><br><span class="line"><span class="meta">#<span class="keyword">define</span> A3KMOD_BUF_SZ 0x1000</span></span><br><span class="line"><span class="type">static</span> <span class="type">char</span> a3kmod_buf[A3KMOD_BUF_SZ] = &#123; <span class="number">0</span> &#125;;</span><br><span class="line"></span><br><span class="line"><span class="comment">// proc_ops 结构体声明（需要放在函数前面）</span></span><br><span class="line"><span class="type">static</span> <span class="class"><span class="keyword">struct</span> <span class="title">proc_dir_entry</span> *<span class="title">a3kmod_proc_dir_entry</span>;</span></span><br><span class="line"></span><br><span class="line"><span class="comment">// 读函数：将内核数据拷贝到用户空间</span></span><br><span class="line"><span class="type">static</span> <span class="type">ssize_t</span> <span class="title function_">a3kmod_proc_read</span><span class="params">(<span class="keyword">struct</span> file *file, <span class="type">char</span> __user *ubuf,</span></span><br><span class="line"><span class="params">                                <span class="type">size_t</span> size, <span class="type">loff_t</span> *ppos)</span></span><br><span class="line">&#123;</span><br><span class="line">    <span class="type">ssize_t</span> err;</span><br><span class="line">    <span class="type">size_t</span> end_loc, copied;</span><br><span class="line"></span><br><span class="line">    end_loc = size + (*ppos);</span><br><span class="line">    <span class="keyword">if</span> (end_loc &lt; size || (*ppos) &gt; A3KMOD_BUF_SZ) &#123;</span><br><span class="line">        <span class="keyword">return</span> -EINVAL;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> (end_loc &gt; A3KMOD_BUF_SZ) &#123;</span><br><span class="line">        end_loc = A3KMOD_BUF_SZ;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    copied = end_loc - (*ppos);</span><br><span class="line">    <span class="keyword">if</span> (copied == <span class="number">0</span>) &#123;</span><br><span class="line">        <span class="keyword">return</span> <span class="number">0</span>;   <span class="comment">// EOF</span></span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    err = copy_to_user(ubuf, &amp;a3kmod_buf[*ppos], copied);</span><br><span class="line">    <span class="keyword">if</span> (err != <span class="number">0</span>) &#123;</span><br><span class="line">        <span class="keyword">return</span> err;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    *ppos = end_loc;</span><br><span class="line">    <span class="keyword">return</span> copied;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="comment">// 写函数：从用户空间拷贝数据到内核</span></span><br><span class="line"><span class="type">static</span> <span class="type">ssize_t</span> <span class="title function_">a3kmod_proc_write</span><span class="params">(<span class="keyword">struct</span> file *file, <span class="type">const</span> <span class="type">char</span> __user *ubuf,</span></span><br><span class="line"><span class="params">                                 <span class="type">size_t</span> size, <span class="type">loff_t</span> *ppos)</span></span><br><span class="line">&#123;</span><br><span class="line">    <span class="type">ssize_t</span> err;</span><br><span class="line">    <span class="type">size_t</span> end_loc, copied;</span><br><span class="line"></span><br><span class="line">    end_loc = size + (*ppos);</span><br><span class="line">    <span class="keyword">if</span> (end_loc &lt; size || (*ppos) &gt; A3KMOD_BUF_SZ) &#123;</span><br><span class="line">        <span class="keyword">return</span> -EINVAL;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> (end_loc &gt; A3KMOD_BUF_SZ) &#123;</span><br><span class="line">        end_loc = A3KMOD_BUF_SZ;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    copied = end_loc - (*ppos);</span><br><span class="line">    <span class="keyword">if</span> (copied == <span class="number">0</span>) &#123;</span><br><span class="line">        <span class="keyword">return</span> <span class="number">0</span>;   <span class="comment">// EOF</span></span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    err = copy_from_user(&amp;a3kmod_buf[*ppos], ubuf, copied);</span><br><span class="line">    <span class="keyword">if</span> (err != <span class="number">0</span>) &#123;</span><br><span class="line">        <span class="keyword">return</span> err;</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    *ppos = end_loc;</span><br><span class="line">    <span class="keyword">return</span> copied;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="comment">// 操作函数表</span></span><br><span class="line"><span class="type">static</span> <span class="class"><span class="keyword">struct</span> <span class="title">proc_ops</span> <span class="title">a3kmod_proc_ops</span> =</span> &#123;</span><br><span class="line">    .proc_read = a3kmod_proc_read,</span><br><span class="line">    .proc_write = a3kmod_proc_write,</span><br><span class="line">&#125;;</span><br><span class="line"></span><br><span class="line"><span class="comment">// 初始化函数（模块加载时调用）</span></span><br><span class="line"><span class="type">static</span> __init <span class="type">int</span> <span class="title function_">a3kmod_init</span><span class="params">(<span class="type">void</span>)</span></span><br><span class="line">&#123;</span><br><span class="line">    printk(KERN_INFO <span class="string">&quot;[a3kmod:] Hello kernel world!\n&quot;</span>);</span><br><span class="line"></span><br><span class="line">    a3kmod_proc_dir_entry = proc_create(<span class="string">&quot;a3kmod&quot;</span>, <span class="number">0666</span>, <span class="literal">NULL</span>, &amp;a3kmod_proc_ops);</span><br><span class="line">    <span class="keyword">if</span> (IS_ERR(a3kmod_proc_dir_entry)) &#123;</span><br><span class="line">        <span class="keyword">return</span> PTR_ERR(a3kmod_proc_dir_entry);</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">return</span> <span class="number">0</span>;</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="comment">// 退出函数（模块卸载时调用）</span></span><br><span class="line"><span class="type">static</span> __exit <span class="type">void</span> <span class="title function_">a3kmod_exit</span><span class="params">(<span class="type">void</span>)</span></span><br><span class="line">&#123;</span><br><span class="line">    printk(KERN_INFO <span class="string">&quot;[a3kmod:] Goodbye kernel world!\n&quot;</span>);</span><br><span class="line">    proc_remove(a3kmod_proc_dir_entry);</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line">module_init(a3kmod_init);</span><br><span class="line">module_exit(a3kmod_exit);</span><br><span class="line">MODULE_AUTHOR(<span class="string">&quot;arttnba3&quot;</span>);</span><br><span class="line">MODULE_LICENSE(<span class="string">&quot;GPL v2&quot;</span>);</span><br></pre></td></tr></table></figure>
 <p>接着我们重新编译</p>
-<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><code class="hljs c">make clean         <br>make -j$(nproc) all<br></code></pre></td></tr></table></figure>
+<figure class="highlight c"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">make clean         </span><br><span class="line">make -j$(nproc) all</span><br></pre></td></tr></table></figure>
 
-<h4 id="测试模块"><a href="#测试模块" class="headerlink" title="测试模块"></a>测试模块</h4><figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><code class="hljs shell"><span class="hljs-meta prompt_"># </span><span class="language-bash">加载模块</span><br>sudo insmod src/a3kmod.ko<br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">检查 /proc 文件是否创建</span><br>ls -l /proc/a3kmod<br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">测试写操作</span><br>echo &quot;Hello from user space!&quot; &gt; /proc/a3kmod<br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">测试读操作</span><br>cat /proc/a3kmod<br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">查看内核日志</span><br>dmesg | tail<br><span class="hljs-meta prompt_"></span><br><span class="hljs-meta prompt_"># </span><span class="language-bash">卸载模块</span><br>sudo rmmod a3kmod<br></code></pre></td></tr></table></figure>
+<h4 id="测试模块"><a href="#测试模块" class="headerlink" title="测试模块"></a>测试模块</h4><figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta prompt_"># </span><span class="language-bash">加载模块</span></span><br><span class="line">sudo insmod src/a3kmod.ko</span><br><span class="line"><span class="meta prompt_"></span></span><br><span class="line"><span class="meta prompt_"># </span><span class="language-bash">检查 /proc 文件是否创建</span></span><br><span class="line">ls -l /proc/a3kmod</span><br><span class="line"><span class="meta prompt_"></span></span><br><span class="line"><span class="meta prompt_"># </span><span class="language-bash">测试写操作</span></span><br><span class="line">echo &quot;Hello from user space!&quot; &gt; /proc/a3kmod</span><br><span class="line"><span class="meta prompt_"></span></span><br><span class="line"><span class="meta prompt_"># </span><span class="language-bash">测试读操作</span></span><br><span class="line">cat /proc/a3kmod</span><br><span class="line"><span class="meta prompt_"></span></span><br><span class="line"><span class="meta prompt_"># </span><span class="language-bash">查看内核日志</span></span><br><span class="line">dmesg | tail</span><br><span class="line"><span class="meta prompt_"></span></span><br><span class="line"><span class="meta prompt_"># </span><span class="language-bash">卸载模块</span></span><br><span class="line">sudo rmmod a3kmod</span><br></pre></td></tr></table></figure>
 <p>结果：</p>
-<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><code class="hljs shell">pwn@pwn:~/Desktop/Kernel$ sudo insmod src/a3kmod.ko<br>[sudo] password for pwn: <br>pwn@pwn:~/Desktop/Kernel$ ls -l /proc/a3kmod<br>-rw-rw-rw- 1 root root 0 May  2 00:01 /proc/a3kmod<br>pwn@pwn:~/Desktop/Kernel$ echo &quot;Hello from user space!&quot; &gt; /proc/a3kmod<br>pwn@pwn:~/Desktop/Kernel$ cat /proc/a3kmod<br>Hello from user space!<br>pwn@pwn:~/Desktop/Kernel$ sudo dmesg | tail<br>[ 1570.943109] workqueue: blk_mq_run_work_fn hogged CPU for &gt;10000us 32 times, consider switching to WQ_UNBOUND<br>[ 5408.054254] workqueue: blk_mq_run_work_fn hogged CPU for &gt;10000us 64 times, consider switching to WQ_UNBOUND<br>[ 5595.868313] workqueue: blk_mq_run_work_fn hogged CPU for &gt;10000us 128 times, consider switching to WQ_UNBOUND<br>[ 5766.146844] workqueue: blk_mq_run_work_fn hogged CPU for &gt;10000us 256 times, consider switching to WQ_UNBOUND<br>[ 6033.538061] workqueue: blk_mq_run_work_fn hogged CPU for &gt;10000us 512 times, consider switching to WQ_UNBOUND<br>[ 6362.686053] workqueue: blk_mq_run_work_fn hogged CPU for &gt;10000us 1024 times, consider switching to WQ_UNBOUND<br>[ 6609.911147] audit: type=1400 audit(1777651201.388:69): apparmor=&quot;DENIED&quot; operation=&quot;capable&quot; class=&quot;cap&quot; profile=&quot;/usr/sbin/cupsd&quot; pid=187328 comm=&quot;cupsd&quot; capability=12  capname=&quot;net_admin&quot;<br>[ 6710.740358] a3kmod: loading out-of-tree module taints kernel.<br>[ 6710.740551] a3kmod: module verification failed: signature and/or required key missing - tainting kernel<br>[ 6710.759773] [a3kmod:] Hello kernel world!<br></code></pre></td></tr></table></figure>
+<figure class="highlight shell"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><span class="line">pwn@pwn:~/Desktop/Kernel$ sudo insmod src/a3kmod.ko</span><br><span class="line">[sudo] password for pwn: </span><br><span class="line">pwn@pwn:~/Desktop/Kernel$ ls -l /proc/a3kmod</span><br><span class="line">-rw-rw-rw- 1 root root 0 May  2 00:01 /proc/a3kmod</span><br><span class="line">pwn@pwn:~/Desktop/Kernel$ echo &quot;Hello from user space!&quot; &gt; /proc/a3kmod</span><br><span class="line">pwn@pwn:~/Desktop/Kernel$ cat /proc/a3kmod</span><br><span class="line">Hello from user space!</span><br><span class="line">pwn@pwn:~/Desktop/Kernel$ sudo dmesg | tail</span><br><span class="line">[ 1570.943109] workqueue: blk_mq_run_work_fn hogged CPU for &gt;10000us 32 times, consider switching to WQ_UNBOUND</span><br><span class="line">[ 5408.054254] workqueue: blk_mq_run_work_fn hogged CPU for &gt;10000us 64 times, consider switching to WQ_UNBOUND</span><br><span class="line">[ 5595.868313] workqueue: blk_mq_run_work_fn hogged CPU for &gt;10000us 128 times, consider switching to WQ_UNBOUND</span><br><span class="line">[ 5766.146844] workqueue: blk_mq_run_work_fn hogged CPU for &gt;10000us 256 times, consider switching to WQ_UNBOUND</span><br><span class="line">[ 6033.538061] workqueue: blk_mq_run_work_fn hogged CPU for &gt;10000us 512 times, consider switching to WQ_UNBOUND</span><br><span class="line">[ 6362.686053] workqueue: blk_mq_run_work_fn hogged CPU for &gt;10000us 1024 times, consider switching to WQ_UNBOUND</span><br><span class="line">[ 6609.911147] audit: type=1400 audit(1777651201.388:69): apparmor=&quot;DENIED&quot; operation=&quot;capable&quot; class=&quot;cap&quot; profile=&quot;/usr/sbin/cupsd&quot; pid=187328 comm=&quot;cupsd&quot; capability=12  capname=&quot;net_admin&quot;</span><br><span class="line">[ 6710.740358] a3kmod: loading out-of-tree module taints kernel.</span><br><span class="line">[ 6710.740551] a3kmod: module verification failed: signature and/or required key missing - tainting kernel</span><br><span class="line">[ 6710.759773] [a3kmod:] Hello kernel world!</span><br></pre></td></tr></table></figure>
 
 
 <h2 id="References"><a href="#References" class="headerlink" title="References"></a>References</h2><ul>
-<li><a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Linux_kernel_version_history">https://en.wikipedia.org/wiki/Linux_kernel_version_history</a></li>
-<li><a target="_blank" rel="noopener" href="https://www.kernel.org/category/releases.html">https://www.kernel.org/category/releases.html</a></li>
-<li><a target="_blank" rel="noopener" href="https://www.kernel.org/signature.html">https://www.kernel.org/signature.html</a></li>
-<li><a target="_blank" rel="noopener" href="http://www.linfo.org/vmlinuz.html">http://www.linfo.org/vmlinuz.html</a></li>
-<li><a target="_blank" rel="noopener" href="https://arttnba3.cn/2021/02/21/OS-0X01-LINUX-KERNEL-PART-II/">https://arttnba3.cn/2021/02/21/OS-0X01-LINUX-KERNEL-PART-II/</a></li>
-<li><a target="_blank" rel="noopener" href="https://www.nullbyte.cat/post/linux-kernel-exploit-development-environment/#environment-setup">https://www.nullbyte.cat/post/linux-kernel-exploit-development-environment/#environment-setup</a></li>
-<li><a target="_blank" rel="noopener" href="https://unix.stackexchange.com/questions/5518/what-is-the-difference-between-the-following-kernel-makefile-terms-vmlinux-vml">https://unix.stackexchange.com/questions/5518/what-is-the-difference-between-the-following-kernel-makefile-terms-vmlinux-vml</a></li>
+<li><span class="exturl" data-url="aHR0cHM6Ly9lbi53aWtpcGVkaWEub3JnL3dpa2kvTGludXhfa2VybmVsX3ZlcnNpb25faGlzdG9yeQ==">https://en.wikipedia.org/wiki/Linux_kernel_version_history</span></li>
+<li><span class="exturl" data-url="aHR0cHM6Ly93d3cua2VybmVsLm9yZy9jYXRlZ29yeS9yZWxlYXNlcy5odG1s">https://www.kernel.org/category/releases.html</span></li>
+<li><span class="exturl" data-url="aHR0cHM6Ly93d3cua2VybmVsLm9yZy9zaWduYXR1cmUuaHRtbA==">https://www.kernel.org/signature.html</span></li>
+<li><span class="exturl" data-url="aHR0cDovL3d3dy5saW5mby5vcmcvdm1saW51ei5odG1s">http://www.linfo.org/vmlinuz.html</span></li>
+<li><span class="exturl" data-url="aHR0cHM6Ly9hcnR0bmJhMy5jbi8yMDIxLzAyLzIxL09TLTBYMDEtTElOVVgtS0VSTkVMLVBBUlQtSUkv">https://arttnba3.cn/2021/02/21/OS-0X01-LINUX-KERNEL-PART-II/</span></li>
+<li><span class="exturl" data-url="aHR0cHM6Ly93d3cubnVsbGJ5dGUuY2F0L3Bvc3QvbGludXgta2VybmVsLWV4cGxvaXQtZGV2ZWxvcG1lbnQtZW52aXJvbm1lbnQvI2Vudmlyb25tZW50LXNldHVw">https://www.nullbyte.cat/post/linux-kernel-exploit-development-environment/#environment-setup</span></li>
+<li><span class="exturl" data-url="aHR0cHM6Ly91bml4LnN0YWNrZXhjaGFuZ2UuY29tL3F1ZXN0aW9ucy81NTE4L3doYXQtaXMtdGhlLWRpZmZlcmVuY2UtYmV0d2Vlbi10aGUtZm9sbG93aW5nLWtlcm5lbC1tYWtlZmlsZS10ZXJtcy12bWxpbnV4LXZtbA==">https://unix.stackexchange.com/questions/5518/what-is-the-difference-between-the-following-kernel-makefile-terms-vmlinux-vml</span></li>
 </ul>
 
-                
-              </div>
-            
-            <hr/>
-            <div>
-              <div class="post-metas my-3">
-  
-    <div class="post-meta mr-3 d-flex align-items-center">
-      <i class="iconfont icon-category"></i>
-      
-
-<span class="category-chains">
-  
-  
-    
-      <span class="category-chain">
-        
-  <a href="/categories/%E5%86%85%E6%A0%B8%E5%AE%89%E5%85%A8%E4%BF%AE%E7%82%BC/" class="category-chain-item">内核安全修炼</a>
-  
-  
-
-      </span>
-    
-  
-</span>
-
-    </div>
-  
-  
-    <div class="post-meta">
-      <i class="iconfont icon-tags"></i>
-      
-        <a href="/tags/kernel-pwn/" class="print-no-link">#kernel pwn</a>
-      
-    </div>
-  
-</div>
-
-
-              
-  
-
-  <div class="license-box my-3">
-    <div class="license-title">
-      <div>Linux Kernel Pwn：Environment Build - Kernel Compilation and Create a Loadable Kernel Module</div>
-      <div>https://zer0ptr.github.io/2026/04/18/kernel-env/</div>
-    </div>
-    <div class="license-meta">
-      
-        <div class="license-meta-item">
-          <div>作者</div>
-          <div>zer0ptr</div>
-        </div>
-      
-      
-        <div class="license-meta-item license-meta-date">
-          <div>发布于</div>
-          <div>2026年4月18日</div>
-        </div>
-      
-      
-        <div class="license-meta-item license-meta-date">
-          <div>更新于</div>
-          <div>2026年5月30日</div>
-        </div>
-      
-      
-        <div class="license-meta-item">
-          <div>许可协议</div>
-          <div>
-            
-              
-              
-                <a class="print-no-link" target="_blank" href="https://creativecommons.org/licenses/by/4.0/">
-                  <span class="hint--top hint--rounded" aria-label="BY - 署名">
-                    <i class="iconfont icon-cc-by"></i>
-                  </span>
-                </a>
-              
-            
-          </div>
-        </div>
-      
-    </div>
-    <div class="license-icon iconfont"></div>
+      <div class="tags">
+          <a href="/tags/kernel-pwn/" rel="tag"><i class="ic i-tag"></i> kernel pwn</a>
+      </div>
   </div>
 
+   <footer>
 
+    <div class="meta">
+  <span class="item">
+    <span class="icon">
+      <i class="ic i-calendar-check"></i>
+    </span>
+    <span class="text">更新于</span>
+    <time title="修改时间：2026-05-30 00:24:05" itemprop="dateModified" datetime="2026-05-30T00:24:05+08:00">2026-05-30</time>
+  </span>
+</div>
 
-              
-                <div class="post-prevnext my-3">
-                  <article class="post-prev col-6">
-                    
-                    
-                      <a href="/2026/05/02/kernel-qemu-emulate/" title="Linux Kernel Pwn：Environment Build - Set up a Kernel Runtime Environment">
-                        <i class="iconfont icon-arrowleft"></i>
-                        <span class="hidden-mobile">Linux Kernel Pwn：Environment Build - Set up a Kernel Runtime Environment</span>
-                        <span class="visible-mobile">上一篇</span>
-                      </a>
-                    
-                  </article>
-                  <article class="post-next col-6">
-                    
-                    
-                      <a href="/2026/04/11/kernel-basic-knowledge/" title="Linux Kernel Pwn：Basic Knowledge">
-                        <span class="hidden-mobile">Linux Kernel Pwn：Basic Knowledge</span>
-                        <span class="visible-mobile">下一篇</span>
-                        <i class="iconfont icon-arrowright"></i>
-                      </a>
-                    
-                  </article>
-                </div>
-              
-            </div>
-
-            
-  
-  
-    <article id="comments" lazyload>
       
-    <div id="giscus" class="giscus"></div>
-    <script type="text/javascript">
-      Fluid.utils.loadComments('#giscus', function() {
-        var options = {"repo":"zer0ptr/zer0ptr.github.io","repo-id":"R_kgDOQ7_WQA","category":"Q&A","category-id":"DIC_kwDOQ7_WQM4C1Wz3","theme-light":"light","theme-dark":"dark","mapping":"pathname","reactions-enabled":1,"emit-metadata":0,"input-position":"top","lang":"zh-CN"};
-        var attributes = {};
-        for (let option in options) {
-          if (!option.startsWith('theme-')) {
-            var key = option.startsWith('data-') ? option : 'data-' + option;
-            attributes[key] = options[option];
-          }
-        }
-        var light = 'light';
-        var dark = 'dark';
-        window.GiscusThemeLight = light;
-        window.GiscusThemeDark = dark;
-        attributes['data-theme'] = document.documentElement.getAttribute('data-user-color-scheme') === 'dark' ? dark : light;
-        for (let attribute in attributes) {
-          var value = attributes[attribute];
-          if (value === undefined || value === null || value === '') {
-            delete attributes[attribute];
-          }
-        }
-        var s = document.createElement('script');
-        s.setAttribute('src', 'https://giscus.app/client.js');
-        s.setAttribute('crossorigin', 'anonymous');
-        for (let attribute in attributes) {
-          s.setAttribute(attribute, attributes[attribute]);
-        }
-        var ss = document.getElementsByTagName('script');
-        var e = ss.length > 0 ? ss[ss.length - 1] : document.head || document.documentElement;
-        e.parentNode.insertBefore(s, e.nextSibling);
-      });
-    </script>
-    <noscript>Please enable JavaScript to view the comments</noscript>
 
-
-    </article>
-  
-
-
-          </article>
-        </div>
-      </div>
-    </div>
-
-    <div class="side-col d-none d-lg-block col-lg-2">
-      
-  <aside class="sidebar" style="margin-left: -1rem">
-    <div id="toc">
-  <p class="toc-header">
-    <i class="iconfont icon-list"></i>
-    <span>目录</span>
-  </p>
-  <div class="toc-body" id="toc-body"></div>
+<div id="copyright">
+<ul>
+  <li class="author">
+    <strong>本文作者： </strong>Rainie <i class="ic i-at"><em>@</em></i>Rainie的碎碎念
+  </li>
+  <li class="link">
+    <strong>本文链接：</strong>
+    <a href="https://zer0ptr.github.io/2026/04/18/kernel-env/" title="Linux Kernel Pwn：Environment Build - Kernel Compilation and Create a Loadable Kernel Module">https://zer0ptr.github.io/2026/04/18/kernel-env/</a>
+  </li>
+  <li class="license">
+    <strong>版权声明： </strong>本站所有文章除特别声明外，均采用 <span class="exturl" data-url="aHR0cHM6Ly9jcmVhdGl2ZWNvbW1vbnMub3JnL2xpY2Vuc2VzL2J5LW5jLXNhLzQuMC9kZWVkLnpo"><i class="ic i-creative-commons"><em>(CC)</em></i>BY-NC-SA</span> 许可协议。转载请注明出处！
+  </li>
+</ul>
 </div>
-
-
-
-  </aside>
-
-
-    </div>
-  </div>
-</div>
-
-
-
-
-
-  
-
-
-
-  
-
-
-
-  
-
-
-
-  
-
-
-
-  
-
-
-  
-  
-
-
-
-
-
-
-
-
-
-    
-
-    
-      <a id="scroll-top-button" aria-label="TOP" href="#" role="button">
-        <i class="iconfont icon-arrowup" aria-hidden="true"></i>
-      </a>
-    
-
-    
-      <div class="modal fade" id="modalSearch" tabindex="-1" role="dialog" aria-labelledby="ModalLabel"
-     aria-hidden="true">
-  <div class="modal-dialog modal-dialog-scrollable modal-lg" role="document">
-    <div class="modal-content">
-      <div class="modal-header text-center">
-        <h4 class="modal-title w-100 font-weight-bold">搜索</h4>
-        <button type="button" id="local-search-close" class="close" data-dismiss="modal" aria-label="Close">
-          <span aria-hidden="true">&times;</span>
-        </button>
-      </div>
-      <div class="modal-body mx-3">
-        <div class="md-form mb-5">
-          <input type="text" id="local-search-input" class="form-control validate">
-          <label data-error="x" data-success="v" for="local-search-input">关键词</label>
-        </div>
-        <div class="list-group" id="local-search-result"></div>
-      </div>
-    </div>
-  </div>
-</div>
-
-    
-
-    
-  </main>
-
-  <footer>
-    <div class="footer-inner">
-  
-    <div class="footer-content">
-       <br> <a href="https://hexo.io" target="_blank" rel="nofollow noopener"><span>Hexo</span></a> <i class="iconfont icon-love"></i> <a href="https://github.com/fluid-dev/hexo-theme-fluid" target="_blank" rel="nofollow noopener"><span>Fluid</span></a> <br> <a href="https://icp.gov.moe/?keyword=20260320" target="_blank" rel="noopener nofollow">萌ICP备20260320号</a> <br> 
-    </div>
-  
-  
-    <div class="statistics">
-  
-  
-
-  
-    
-      <span id="busuanzi_container_site_pv" style="display: none">
-        总访问量 
-        <span id="busuanzi_value_site_pv"></span>
-         次
-      </span>
-    
-    
-      <span id="busuanzi_container_site_uv" style="display: none">
-        总访客数 
-        <span id="busuanzi_value_site_uv"></span>
-         人
-      </span>
-    
-    
-
-  
-
-</div>
-
-  
-  
-</div>
-
 
   </footer>
 
-  <!-- Scripts -->
+</article>
+
+  </div>
   
-  <script  src="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.js" ></script>
-  <link  rel="stylesheet" href="https://lib.baomitu.com/nprogress/0.2.0/nprogress.min.css" />
 
-  <script>
-    NProgress.configure({"showSpinner":false,"trickleSpeed":100})
-    NProgress.start()
-    window.addEventListener('load', function() {
-      NProgress.done();
-    })
-  </script>
-
-
-<script  src="https://lib.baomitu.com/jquery/3.6.4/jquery.min.js" ></script>
-<script  src="https://lib.baomitu.com/twitter-bootstrap/4.6.1/js/bootstrap.min.js" ></script>
-<script  src="/js/events.js" ></script>
-<script  src="/js/plugins.js" ></script>
-
-
-  <script  src="https://lib.baomitu.com/typed.js/2.0.12/typed.min.js" ></script>
-  <script>
-    (function (window, document) {
-      var typing = Fluid.plugins.typing;
-      var subtitle = document.getElementById('subtitle');
-      if (!subtitle || !typing) {
-        return;
-      }
-      var text = subtitle.getAttribute('data-typed-text');
+<div class="post-nav">
+    <div class="item left">
       
-        typing(text);
+
+  <a href="/2026/04/11/kernel-basic-knowledge/" itemprop="url" rel="prev" data-background-image="&#x2F;images&#x2F;bg&#x2F;9.jpg" title="Linux Kernel Pwn：Basic Knowledge">
+  <span class="type">上一篇</span>
+  <span class="category"><i class="ic i-flag"></i> 内核安全修炼</span>
+  <h3>Linux Kernel Pwn：Basic Knowledge</h3>
+  </a>
+
+    </div>
+    <div class="item right">
       
-    })(window, document);
-  </script>
 
+  <a href="/2026/05/02/kernel-qemu-emulate/" itemprop="url" rel="next" data-background-image="&#x2F;images&#x2F;bg&#x2F;4.jpg" title="Linux Kernel Pwn：Environment Build - Set up a Kernel Runtime Environment">
+  <span class="type">下一篇</span>
+  <span class="category"><i class="ic i-flag"></i> 内核安全修炼</span>
+  <h3>Linux Kernel Pwn：Environment Build - Set up a Kernel Runtime Environment</h3>
+  </a>
 
-
-
-  
-    <script  src="/js/img-lazyload.js" ></script>
-  
-
-
-
+    </div>
+</div>
 
   
-<script>
-  Fluid.utils.createScript('https://lib.baomitu.com/tocbot/4.20.1/tocbot.min.js', function() {
-    var toc = jQuery('#toc');
-    if (toc.length === 0 || !window.tocbot) { return; }
-    var boardCtn = jQuery('#board-ctn');
-    var boardTop = boardCtn.offset().top;
-
-    function isExpandAllEnabled() {
-      return CONFIG.toc && CONFIG.toc.expand_all === true;
-    }
-    function expandAllToc() {
-      if (!isExpandAllEnabled()) { return; }
-      jQuery('#toc-body .tocbot-is-collapsed').removeClass('tocbot-is-collapsed');
-    }
-    function updateTocToggle($li, $childList) {
-      var $toggle = $li.children('.toc-toggle');
-      if ($toggle.length === 0) { return; }
-      var collapsed = $childList.hasClass('tocbot-is-collapsed');
-      $toggle
-        .toggleClass('toc-toggle-collapsed', collapsed)
-        .toggleClass('toc-toggle-expanded', !collapsed);
-    }
-    function bindTocToggle() {
-      if (!isExpandAllEnabled()) { return; }
-      jQuery('#toc-body .toc-list-item').each(function() {
-        var $li = jQuery(this);
-        var $childList = $li.children('ol');
-        if ($childList.length === 0) {
-          if ($li.children('.toc-toggle').length === 0) {
-            $li.prepend('<span class="toc-toggle toc-toggle-placeholder" aria-hidden="true">›</span>');
-          }
-          return;
-        }
-
-        if ($li.children('.toc-toggle').length === 0) {
-          $li.prepend('<span class="toc-toggle toc-toggle-expanded" aria-hidden="true">›</span>');
-        }
-        updateTocToggle($li, $childList);
-      });
-      jQuery('#toc-body').off('click.tocToggle').on('click.tocToggle', '.toc-toggle', function(e) {
-        e.preventDefault();
-        e.stopPropagation();
-        var $li = jQuery(this).parent('.toc-list-item');
-        var $childList = $li.children('ol');
-        if ($childList.length === 0) { return; }
-        $childList.toggleClass('tocbot-is-collapsed');
-        updateTocToggle($li, $childList);
-      });
-      if (!window.__tocToggleObserver) {
-        window.__tocToggleObserver = new MutationObserver(function(mutations) {
-          mutations.forEach(function(mutation) {
-            if (mutation.type !== 'attributes' || mutation.attributeName !== 'class') { return; }
-            var $list = jQuery(mutation.target);
-            var $li = $list.parent('.toc-list-item');
-            if ($li.length === 0) { return; }
-            updateTocToggle($li, $list);
-          });
-        });
-        jQuery('#toc-body ol').each(function() {
-          window.__tocToggleObserver.observe(this, { attributes: true });
-        });
-      }
-    }
-    var tocConfig = Object.assign({
-      tocSelector     : '#toc-body',
-      contentSelector : '.markdown-body',
-      linkClass       : 'tocbot-link',
-      activeLinkClass : 'tocbot-active-link',
-      listClass       : 'tocbot-list',
-      isCollapsedClass: 'tocbot-is-collapsed',
-      collapsibleClass: 'tocbot-is-collapsible',
-      scrollSmooth    : true,
-      includeTitleTags: true,
-      headingsOffset  : -boardTop,
-    }, CONFIG.toc);
-    if (isExpandAllEnabled()) {
-      tocConfig.collapseDepth = 6;
-    }
-    window.tocbot.init(tocConfig);
-    if (toc.find('.toc-list-item').length > 0) {
-      toc.css('visibility', 'visible');
-    }
-    expandAllToc();
-    bindTocToggle();
-
-    Fluid.events.registerRefreshCallback(function() {
-      if ('tocbot' in window) {
-        tocbot.refresh();
-        var toc = jQuery('#toc');
-        if (toc.length === 0 || !tocbot) {
-          return;
-        }
-        if (toc.find('.toc-list-item').length > 0) {
-          toc.css('visibility', 'visible');
-        }
-        expandAllToc();
-        bindTocToggle();
-      }
-    });
-  });
-</script>
+  <div class="wrap" id="comments"></div>
 
 
-  <script src=https://lib.baomitu.com/clipboard.js/2.0.11/clipboard.min.js></script>
+        </div>
+        <div id="sidebar">
+          
 
-  <script>Fluid.plugins.codeWidget();</script>
+<div class="inner">
 
+  <div class="panels">
+    <div class="inner">
+      <div class="contents panel pjax" data-title="文章目录">
+          <ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%86%85%E6%A0%B8%E6%BA%90%E7%A0%81%E4%B8%8B%E8%BD%BD%E4%B8%8E%E7%BC%96%E8%AF%91"><span class="toc-number">1.</span> <span class="toc-text">内核源码下载与编译</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E4%B8%8B%E8%BD%BD%E5%86%85%E6%A0%B8%E6%BA%90%E7%A0%81"><span class="toc-number">1.1.</span> <span class="toc-text">下载内核源码</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%AA%8C%E8%AF%81%E5%86%85%E6%A0%B8%E7%AD%BE%E5%90%8D"><span class="toc-number">1.2.</span> <span class="toc-text">验证内核签名</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E9%85%8D%E7%BD%AE%E7%BC%96%E8%AF%91%E9%80%89%E9%A1%B9"><span class="toc-number">1.3.</span> <span class="toc-text">配置编译选项</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E8%B0%83%E8%AF%95%E7%9B%B8%E5%85%B3%E9%80%89%E9%A1%B9"><span class="toc-number">1.3.1.</span> <span class="toc-text">调试相关选项</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%BC%96%E8%AF%91%E5%86%85%E6%A0%B8"><span class="toc-number">1.4.</span> <span class="toc-text">编译内核</span></a></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E7%BC%96%E5%86%99%E4%B8%80%E4%B8%AA-Loadable-Kernel-Module"><span class="toc-number">2.</span> <span class="toc-text">编写一个 Loadable Kernel Module</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E5%9F%BA%E6%9C%AC%E5%86%85%E6%A0%B8%E6%A8%A1%E5%9D%97"><span class="toc-number">2.1.</span> <span class="toc-text">基本内核模块</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#Kbuild-%E6%9E%84%E5%BB%BA%E7%B3%BB%E7%BB%9F"><span class="toc-number">2.1.1.</span> <span class="toc-text">Kbuild 构建系统</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E7%BC%96%E8%AF%91%E5%86%85%E6%A0%B8%E6%A8%A1%E5%9D%97"><span class="toc-number">2.1.2.</span> <span class="toc-text">编译内核模块</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%86%85%E6%A0%B8%E6%A8%A1%E5%9D%97%E7%9A%84%E8%BD%BD%E5%85%A5%E4%B8%8E%E5%8D%B8%E8%BD%BD"><span class="toc-number">2.1.3.</span> <span class="toc-text">内核模块的载入与卸载</span></a></li></ol></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E6%8F%90%E4%BE%9B%E7%94%A8%E6%88%B7%E6%80%81%E6%8E%A5%E5%8F%A3"><span class="toc-number">2.2.</span> <span class="toc-text">提供用户态接口</span></a><ol class="toc-child"><li class="toc-item toc-level-4"><a class="toc-link" href="#%E6%96%87%E4%BB%B6%E8%8A%82%E7%82%B9%E4%BA%A4%E4%BA%92"><span class="toc-number">2.2.1.</span> <span class="toc-text">文件节点交互</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E5%88%9B%E5%BB%BA%E6%96%87%E4%BB%B6%E8%8A%82%E7%82%B9"><span class="toc-number">2.2.2.</span> <span class="toc-text">创建文件节点</span></a></li><li class="toc-item toc-level-4"><a class="toc-link" href="#%E6%B5%8B%E8%AF%95%E6%A8%A1%E5%9D%97"><span class="toc-number">2.2.3.</span> <span class="toc-text">测试模块</span></a></li></ol></li></ol></li><li class="toc-item toc-level-2"><a class="toc-link" href="#References"><span class="toc-number">3.</span> <span class="toc-text">References</span></a></li></ol>
+      </div>
+      <div class="related panel pjax" data-title="系列文章">
+        <ul>
+          <li><a href="/2026/04/11/kernel-basic-knowledge/" rel="bookmark" title="Linux Kernel Pwn：Basic Knowledge">Linux Kernel Pwn：Basic Knowledge</a></li><li class="active"><a href="/2026/04/18/kernel-env/" rel="bookmark" title="Linux Kernel Pwn：Environment Build - Kernel Compilation and Create a Loadable Kernel Module">Linux Kernel Pwn：Environment Build - Kernel Compilation and Create a Loadable Kernel Module</a></li><li><a href="/2026/05/02/kernel-qemu-emulate/" rel="bookmark" title="Linux Kernel Pwn：Environment Build - Set up a Kernel Runtime Environment">Linux Kernel Pwn：Environment Build - Set up a Kernel Runtime Environment</a></li><li><a href="/2026/05/02/kernel-exploit-easy/" rel="bookmark" title="Linux Kernel Pwn：Let's Learn How to Pwn the Kernel">Linux Kernel Pwn：Let's Learn How to Pwn the Kernel</a></li><li><a href="/2026/05/05/kpti-bypass/" rel="bookmark" title="Linux Kernel Pwn：Kernel ROP with KPTI bypass">Linux Kernel Pwn：Kernel ROP with KPTI bypass</a></li>
+        </ul>
+      </div>
+      <div class="overview panel" data-title="站点概览">
+        <div class="author" itemprop="author" itemscope itemtype="http://schema.org/Person">
+  <img class="image" itemprop="image" alt="Rainie"
+      data-src="/images/avatar.jpg">
+  <p class="name" itemprop="name">Rainie</p>
+  <div class="description" itemprop="description"></div>
+</div>
 
+<nav class="state">
+    <div class="item posts">
+      <a href="/archives/">
+        <span class="count">30</span>
+        <span class="name">文章</span>
+      </a>
+    </div>
+    <div class="item categories">
+      <a href="/categories/">
+        <span class="count">9</span>
+        <span class="name">分类</span>
+      </a>
+    </div>
+    <div class="item tags">
+      <a href="/tags/">
+        <span class="count">51</span>
+        <span class="name">标签</span>
+      </a>
+    </div>
+</nav>
+
+<div class="social">
+      <span class="exturl item github" data-url="aHR0cHM6Ly9naXRodWIuY29tL3plcjBwdHI=" title="https:&#x2F;&#x2F;github.com&#x2F;zer0ptr"><i class="ic i-github"></i></span>
+      <span class="exturl item twitter" data-url="aHR0cHM6Ly90d2l0dGVyLmNvbS96ZXIwcHRy" title="https:&#x2F;&#x2F;twitter.com&#x2F;zer0ptr"><i class="ic i-twitter"></i></span>
+      <span class="exturl item zhihu" data-url="aHR0cHM6Ly93d3cuemhpaHUuY29tL3Blb3BsZS9yYWluaWV6aGVuZw==" title="https:&#x2F;&#x2F;www.zhihu.com&#x2F;people&#x2F;rainiezheng"><i class="ic i-zhihu"></i></span>
+      <span class="exturl item music" data-url="aHR0cHM6Ly9tdXNpYy4xNjMuY29tLyMvdXNlci9ob21lP2lkPTk2OTQyNDg2ODk=" title="https:&#x2F;&#x2F;music.163.com&#x2F;#&#x2F;user&#x2F;home?id&#x3D;9694248689"><i class="ic i-cloud-music"></i></span>
+      <span class="exturl item about" data-url="aHR0cHM6Ly9jdi56ZXIwcHRyLmljdS8=" title="https:&#x2F;&#x2F;cv.zer0ptr.icu&#x2F;"><i class="ic i-address-card"></i></span>
+      <span class="exturl item email" data-url="bWFpbHRvOmlzemhlbmdoYWlsaW5AZ21haWwuY29t" title="mailto:iszhenghailin@gmail.com"><i class="ic i-envelope"></i></span>
+</div>
+
+<ul class="menu">
   
-<script>
-  Fluid.utils.createScript('https://lib.baomitu.com/anchor-js/5.0.0/anchor.min.js', function() {
-    window.anchors.options = {
-      placement: CONFIG.anchorjs.placement,
-      visible  : CONFIG.anchorjs.visible
-    };
-    if (CONFIG.anchorjs.icon) {
-      window.anchors.options.icon = CONFIG.anchorjs.icon;
-    }
-    var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
-    var res = [];
-    for (var item of el) {
-      res.push('.markdown-body > ' + item.trim());
-    }
-    if (CONFIG.anchorjs.placement === 'left') {
-      window.anchors.options.class = 'anchorjs-link-left';
-    }
-    window.anchors.add(res.join(', '));
-
-    Fluid.events.registerRefreshCallback(function() {
-      if ('anchors' in window) {
-        anchors.removeAll();
-        var el = (CONFIG.anchorjs.element || 'h1,h2,h3,h4,h5,h6').split(',');
-        var res = [];
-        for (var item of el) {
-          res.push('.markdown-body > ' + item.trim());
-        }
-        if (CONFIG.anchorjs.placement === 'left') {
-          anchors.options.class = 'anchorjs-link-left';
-        }
-        anchors.add(res.join(', '));
-      }
-    });
-  });
-</script>
-
-
-  
-<script>
-  Fluid.utils.createScript('https://lib.baomitu.com/fancybox/3.5.7/jquery.fancybox.min.js', function() {
-    Fluid.plugins.fancyBox();
-  });
-</script>
-
-
-  <script>Fluid.plugins.imageCaption();</script>
-
-  
-      <script>
-        if (!window.MathJax) {
-          window.MathJax = {
-            tex    : {
-              inlineMath: { '[+]': [['$', '$']] }
-            },
-            loader : {
-              load: ['ui/lazy']
-            },
-            options: {
-              renderActions: {
-                insertedScript: [200, () => {
-                  document.querySelectorAll('mjx-container').forEach(node => {
-                    let target = node.parentNode;
-                    if (target.nodeName.toLowerCase() === 'li') {
-                      target.parentNode.classList.add('has-jax');
-                    }
-                  });
-                }, '', false]
-              }
-            }
-          };
-        } else {
-          MathJax.startup.document.state(0);
-          MathJax.texReset();
-          MathJax.typeset();
-          MathJax.typesetPromise();
-        }
-
-        Fluid.events.registerRefreshCallback(function() {
-          if ('MathJax' in window && MathJax.startup.document && typeof MathJax.startup.document.state === 'function') {
-            MathJax.startup.document.state(0);
-            MathJax.texReset();
-            MathJax.typeset();
-            MathJax.typesetPromise();
-          }
-        });
-      </script>
     
+  <li class="item">
+    <a href="/" rel="section"><i class="ic i-home"></i>首页</a>
+  </li>
 
-  <script  src="https://lib.baomitu.com/mathjax/3.2.2/es5/tex-mml-chtml.js" ></script>
+    
+  <li class="item">
+    <a href="/about/" rel="section"><i class="ic i-user"></i>关于</a>
+  </li>
 
-  <script defer src="/js/openkounter.js" ></script>
+        
+  <li class="item">
+    <a href="/archives/" rel="section"><i class="ic i-list-alt"></i>归档</a>
+  </li>
 
-  <script  src="/js/local-search.js" ></script>
+        
+  <li class="item">
+    <a href="/categories/" rel="section"><i class="ic i-th"></i>分类</a>
+  </li>
 
-  <script defer src="https://busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js" ></script>
+        
+  <li class="item">
+    <a href="/tags/" rel="section"><i class="ic i-tags"></i>标签</a>
+  </li>
+
+  </ul>
+    
+  <li class="item">
+    <a href="/links/" rel="section"><i class="ic i-heart"></i>friends</a>
+  </li>
+
+
+</ul>
+
+      </div>
+    </div>
+  </div>
+
+  <ul id="quick">
+    <li class="prev pjax">
+        <a href="/2026/04/11/kernel-basic-knowledge/" rel="prev" title="上一篇"><i class="ic i-chevron-left"></i></a>
+    </li>
+    <li class="up"><i class="ic i-arrow-up"></i></li>
+    <li class="down"><i class="ic i-arrow-down"></i></li>
+    <li class="next pjax">
+        <a href="/2026/05/02/kernel-qemu-emulate/" rel="next" title="下一篇"><i class="ic i-chevron-right"></i></a>
+    </li>
+    <li class="percent"></li>
+  </ul>
+</div>
+
+
+        </div>
+        <div class="dimmer"></div>
+      </div>
+    </main>
+    <footer id="footer">
+      <div class="inner">
+        <div class="widgets">
+          
+<div class="rpost pjax">
+  <h2>随机文章</h2>
+  <ul>
+      
+  <li class="item">
+    
+<div class="breadcrumb">
+<a href="/categories/fmtstr/" title="分类于 fmtstr">fmtstr</a>
+</div>
+
+    <span><a href="/2026/01/24/fmtstr-exploit-hijackgot/" title="Hijack Got">Hijack Got</a></span>
+  </li>
+
+      
+  <li class="item">
+    
+<div class="breadcrumb">
+<a href="/categories/Heap/" title="分类于 Heap">Heap</a>
+</div>
+
+    <span><a href="/2026/03/29/fastbin-attack/" title="Fast Bin Attack">Fast Bin Attack</a></span>
+  </li>
+
+      
+  <li class="item">
+    
+<div class="breadcrumb">
+<a href="/categories/Paper/" title="分类于 Paper">Paper</a>
+</div>
+
+    <span><a href="/2026/06/01/seven-peft-eval/" title="【论文笔记】A Systematic Evaluation of Parameter-Efficient Fine-Tuning Methods for the Security of Code LLMs">【论文笔记】A Systematic Evaluation of Parameter-Efficient Fine-Tuning Methods for the Security of Code LLMs</a></span>
+  </li>
+
+      
+  <li class="item">
+    
+<div class="breadcrumb">
+<a href="/categories/%E5%86%85%E6%A0%B8%E5%AE%89%E5%85%A8%E4%BF%AE%E7%82%BC/" title="分类于 内核安全修炼">内核安全修炼</a>
+</div>
+
+    <span><a href="/2026/04/11/kernel-basic-knowledge/" title="Linux Kernel Pwn：Basic Knowledge">Linux Kernel Pwn：Basic Knowledge</a></span>
+  </li>
+
+      
+  <li class="item">
+    
+<div class="breadcrumb">
+<a href="/categories/%E7%A2%8E%E7%A2%8E%E5%BF%B5/" title="分类于 碎碎念">碎碎念</a>
+</div>
+
+    <span><a href="/2026/01/30/rain/" title="恋音と雨空">恋音と雨空</a></span>
+  </li>
+
+      
+  <li class="item">
+    
+<div class="breadcrumb">
+<a href="/categories/IOT/" title="分类于 IOT">IOT</a>
+</div>
+
+    <span><a href="/2026/05/23/iot-huawei-hg532-rce/" title="华为HG532远程代码执行漏洞复现">华为HG532远程代码执行漏洞复现</a></span>
+  </li>
+
+      
+  <li class="item">
+    
+<div class="breadcrumb">
+<a href="/categories/%E6%B8%97%E9%80%8F%E5%AE%9E%E5%BD%95/" title="分类于 渗透实录">渗透实录</a>
+</div>
+
+    <span><a href="/2026/11/19/a-test-I-did-on-some-malware-disguised-as-adult-software/" title="记一次对某伪装成色情软件的恶意软件测试">记一次对某伪装成色情软件的恶意软件测试</a></span>
+  </li>
+
+      
+  <li class="item">
+    
+<div class="breadcrumb">
+<a href="/categories/Paper/" title="分类于 Paper">Paper</a>
+</div>
+
+    <span><a href="/2026/11/09/paper-k-repro-note/" title="[论文笔记]Patch-to-PoC: A Systematic Study of Agentic LLM Systems for Linux Kernel N-Day Reproduction">[论文笔记]Patch-to-PoC: A Systematic Study of Agentic LLM Systems for Linux Kernel N-Day Reproduction</a></span>
+  </li>
+
+      
+  <li class="item">
+    
+<div class="breadcrumb">
+<a href="/categories/Paper/" title="分类于 Paper">Paper</a>
+</div>
+
+    <span><a href="/2026/01/23/Large_Language_Models_for_Code_Security_Hardening_and_Adversarial_Testing/" title="【论文笔记】Large Language Models for Code：Security Hardening and Adversarial Testing">【论文笔记】Large Language Models for Code：Security Hardening and Adversarial Testing</a></span>
+  </li>
+
+      
+  <li class="item">
+    
+<div class="breadcrumb">
+<a href="/categories/Paper/" title="分类于 Paper">Paper</a>
+</div>
+
+    <span><a href="/2026/01/24/RefleXGenThe_unexamined_code_is_not_worth_using/" title="【论文笔记】RefleXGen：The unexamined code is not worth using">【论文笔记】RefleXGen：The unexamined code is not worth using</a></span>
+  </li>
+
+  </ul>
+</div>
+<div>
+  <h2>最新评论</h2>
+  <ul class="leancloud-recent-comment"></ul>
+</div>
+
+        </div>
+        <div class="status">
+  <div class="copyright">
+    
+    &copy; 2025 – 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="ic i-sakura rotate"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">Rainie @ Rainie的碎碎念</span>
+  </div>
+  <div class="powered-by">
+    基于 <span class="exturl" data-url="aHR0cHM6Ly9oZXhvLmlv">Hexo</span> & Theme.<span class="exturl" data-url="aHR0cHM6Ly9naXRodWIuY29tL2FtZWhpbWUvaGV4by10aGVtZS1zaG9rYQ==">Shoka</span>
+  </div>
+</div>
+
+      </div>
+    </footer>
+  </div>
+<script data-config type="text/javascript">
+  var LOCAL = {
+    path: '2026/04/18/kernel-env/',
+    favicon: {
+      show: "（●´3｀●）やれやれだぜ",
+      hide: "(´Д｀)大変だ！"
+    },
+    search : {
+      placeholder: "文章搜索",
+      empty: "关于 「 ${query} 」，什么也没搜到",
+      stats: "${time} ms 内找到 ${hits} 条结果"
+    },
+    valine: true,fancybox: true,
+    copyright: '复制成功，转载请遵守 <i class="ic i-creative-commons"></i>BY-NC-SA 协议。',
+    ignores : [
+      function(uri) {
+        return uri.includes('#');
+      },
+      function(uri) {
+        return new RegExp(LOCAL.path+"$").test(uri);
+      }
+    ]
+  };
+</script>
+
+<script src="https://cdn.polyfill.io/v2/polyfill.js"></script>
+
+<script src="//cdn.jsdelivr.net/combine/npm/pace-js@1.0.2/pace.min.js,npm/pjax@0.2.8/pjax.min.js,npm/whatwg-fetch@3.4.0/dist/fetch.umd.min.js,npm/animejs@3.2.0/lib/anime.min.js,npm/algoliasearch@4/dist/algoliasearch-lite.umd.js,npm/instantsearch.js@4/dist/instantsearch.production.min.js,npm/lozad@1/dist/lozad.min.js,npm/quicklink@2/dist/quicklink.umd.js"></script>
+
+<script src="/js/app.js?v=0.2.5"></script>
 
 
 
 
-  
-<script src="/js/love.js"></script>
-<script src="/js/sakura.js"></script>
-
-
-
-<!-- 主题的启动项，将它保持在最底部 -->
-<!-- the boot of the theme, keep it at the bottom -->
-<script  src="/js/boot.js" ></script>
-
-
-  
-
-  <noscript>
-    <div class="noscript-warning">博客在允许 JavaScript 运行的环境下浏览效果更佳</div>
-  </noscript>
 </body>
 </html>

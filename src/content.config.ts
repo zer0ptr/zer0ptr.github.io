@@ -21,6 +21,11 @@ const posts = defineCollection({
       canonicalURL: z.string().optional(),
       hideEditPost: z.boolean().optional(),
       hideToc: z.boolean().optional(),
+
+      // Internationalization
+      lang: z.enum(["en", "zh"]).default("en"),
+      translationKey: z.string().optional(),
+
       // An empty value means "not set", so the site timezone applies.
       timezone: z
         .string()

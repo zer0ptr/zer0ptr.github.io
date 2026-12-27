@@ -11,6 +11,7 @@ function getPostPathSegments(filePath: string | undefined): string[] {
       .filter(path => path !== "")
       .filter(path => !path.startsWith("_"))
       .slice(0, -1)
+      .filter((path, index) => !(index === 0 && path === "zh"))
       .map(segment => slugifyStr(segment)) ?? []
   );
 }

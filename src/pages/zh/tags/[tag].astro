@@ -1,0 +1,64 @@
+
+---
+import { getCollection } from "astro:content";
+import type { CollectionEntry } from "astro:content";
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Breadcrumb from "@/components/Breadcrumb.astro";
+import Main from "@/components/Main.astro";
+import Footer from "@/components/Footer.astro";
+import Card from "@/components/Card.astro";
+import { postFilter } from "@/utils/postFilter";
+import { getUniqueTags } from "@/utils/getUniqueTags";
+import { slugifyStr } from "@/utils/slugify";
+import config from "@/config";
+
+type Props = {
+  tagName: string;
+  posts: CollectionEntry<"posts">[];
+};
+
+export async function getStaticPaths() {
+  const allPosts = await getCollection(
+    "posts",
+    ({ data }) => !data.draft && data.lang === "zh"
+  );
+  const posts = allPosts.filter(postFilter);
+  const tags = getUniqueTags(posts);
+
+  return tags.map(({ tag, tagName }) => ({
+    params: { tag },
+    props: {
+      tagName,
+      posts: posts
+        .filter(post =>
+          post.data.tags.some(postTag => slugifyStr(postTag) === tag)
+        )
+        .sort(
+          (a, b) =>
+            new Date(b.data.pubDatetime).getTime() -
+            new Date(a.data.pubDatetime).getTime()
+        ),
+    },
+  }));
+}
+
+const { tagName, posts } = Astro.props;
+---
+
+<Layout title={`${tagName} | ${config.site.title}`}>
+  <Header />
+
+  <Breadcrumb />
+
+  <Main
+    pageTitle={`# ${tagName}`}
+    pageDesc={`包含「${tagName}」标签的文章。`}
+  >
+    <ul>
+      {posts.map(post => <Card {...post} />)}
+    </ul>
+  </Main>
+
+  <Footer />
+</Layout>

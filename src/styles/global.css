@@ -6,6 +6,14 @@
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 @layer base {
+  html[lang="zh"] {
+    font-family:
+    "Microsoft YaHei",
+    "PingFang SC",
+    "Noto Sans CJK SC",
+    "WenQuanYi Micro Hei",
+    sans-serif;
+  }
   * {
     @apply border-border outline-accent/75;
     scrollbar-width: auto;
@@ -36,4 +44,15 @@
 
 :target {
   scroll-margin-block: 1rem;
+}
+
+/* Chinese typography */
+html[lang="zh"] .font-app {
+  font-family:
+    "Microsoft YaHei",
+    "PingFang SC",
+    "Noto Sans CJK SC",
+    "Source Han Sans SC",
+    "WenQuanYi Micro Hei",
+    sans-serif;
 }

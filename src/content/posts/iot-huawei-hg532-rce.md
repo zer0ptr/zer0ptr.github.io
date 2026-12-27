@@ -76,11 +76,11 @@ wget https://people.debian.org/~aurel32/qemu/mips/debian_squeeze_mips_standard.q
 ```
 
 Now launching QEMU:  
-![QEMU Launch](https://blog.zer0ptr.icu/images/iot-hg532/2.png)
+![QEMU Launch](./images/iot-hg532/2.png)
 
 We attempted to extract the firmware using unsquashfs, but found that the extracted directory was empty. This is likely because Huawei modified the SquashFS format. We then used Firmware Mod Kit to perform the extraction.
 
-![Firmware Mod Kit](https://blog.zer0ptr.icu/images/iot-hg532/3.png)
+![Firmware Mod Kit](./images/iot-hg532/3.png)
 
 ## Analysis the Vulnerability
 
@@ -112,13 +112,13 @@ According to the official vulnerability report, the vulnerability exists in both
 
 In the main function, there is a core call that initializes the network service. Following into the `init` function, we find a loop that iterates 5 times (the second argument), performing operations on each entry in the `m_astInetdApps` array. Let's examine the array.
 
-![IDA Analysis 1](https://blog.zer0ptr.icu/images/iot-hg532/7.png)
+![IDA Analysis 1](./images/iot-hg532/7.png)
 
 We examine this function and see that it starts a socket server. Based on the socket parameter definitions, we hypothesize that `v16` is the IP address. Let's trace how `v16` is defined:
 
-![IDA Analysis 2](https://blog.zer0ptr.icu/images/iot-hg532/8.png)
+![IDA Analysis 2](./images/iot-hg532/8.png)
 
-![IDA Analysis 3](https://blog.zer0ptr.icu/images/iot-hg532/9.png)
+![IDA Analysis 3](./images/iot-hg532/9.png)
 
 Let us explain this:
 
@@ -133,29 +133,29 @@ This corresponds to the following:
 
 Next is the analysis specific file containing the vulnerability:
 
-![IDA Analysis 4](https://blog.zer0ptr.icu/images/iot-hg532/10.png)
+![IDA Analysis 4](./images/iot-hg532/10.png)
 
 We can see in the `main` function that server1 listens on port `37215`. Let's now examine the `ATP_UPNP_Init` function, which initializes the UPnP framework:
 
-![IDA Analysis 5](https://blog.zer0ptr.icu/images/iot-hg532/11.png)
+![IDA Analysis 5](./images/iot-hg532/11.png)
 
 We can see the functions that register UPnP devices and services. Continuing to follow the code, we then see the service registration and function registration functions for the entire TR-064 service. Let's follow the function registration:
 
-![IDA Analysis 6](https://blog.zer0ptr.icu/images/iot-hg532/12.png)
+![IDA Analysis 6](./images/iot-hg532/12.png)
 
 From the official vulnerability report, we know that the action with ID 21 corresponds to Upgrade. The handle for registering this action is returned from `v9 = ATP_UPnP_RegService(v33, "WANPPPConnection:1", "WanPppConn.xml", 3, 1, 0, &v34);`
 
 Following the same approach, let's trace into the function at `v66`:
 
-![IDA Analysis 7](https://blog.zer0ptr.icu/images/iot-hg532/13.png)
+![IDA Analysis 7](./images/iot-hg532/13.png)
 
 passing through some defined conditions, we arrive at `g_astActionArray`:
 
-![IDA Analysis 8](https://blog.zer0ptr.icu/images/iot-hg532/14.png)
+![IDA Analysis 8](./images/iot-hg532/14.png)
 
 Following to the address of this function:
 
-![IDA Analysis 9](https://blog.zer0ptr.icu/images/iot-hg532/15.png)
+![IDA Analysis 9](./images/iot-hg532/15.png)
 
 This is the action function for the `DeviceUpgrade` service. It extracts the `NewDownloadURL` and `NewStatusURL` parameters from the SOAP request, performs no filtering whatsoever, directly concatenates them (since `;` connects two independent statements), and executes them via system(), resulting in remote code execution.
 
@@ -187,4 +187,4 @@ print("\nstatus_code: " + str(r.status_code))
 print("\n" + r.text)
 ```
 
-![Exploit successfully!](https://blog.zer0ptr.icu/images/iot-hg532/6.png)
+![Exploit successfully!](./images/iot-hg532/6.png)

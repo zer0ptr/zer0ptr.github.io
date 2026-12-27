@@ -3,11 +3,11 @@ import { defineAstroPaperConfig } from "./src/types/config";
 
 export default defineAstroPaperConfig({
   site: {
-    url: "https://is.zer0ptr.icu",
+    url: "https://zer0ptr.github.io/",
     title: "zer0ptr's blog",
     description: "Hailin Zheng's blog",
     author: "Hailin Zheng",
-    profile: "https://zer0ptr.github.io/emblog",
+    profile: "https://zer0ptr.github.io/",
     ogImage: "default-og.jpg",
     lang: "en",
     timezone: "Asia/Shanghai",
@@ -24,7 +24,7 @@ export default defineAstroPaperConfig({
     showBackButton: true,
     editPost: {
       enabled: true,
-      url: "https://github.com/zer0ptr/enblog/edit/main/src/pages",
+      url: "https://github.com/zer0ptr/edit/main/src/pages",
     },
     search: "pagefind",
     toc: true,

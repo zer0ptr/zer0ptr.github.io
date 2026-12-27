@@ -1,0 +1,38 @@
+
+---
+import { getCollection } from "astro:content";
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Breadcrumb from "@/components/Breadcrumb.astro";
+import Main from "@/components/Main.astro";
+import Footer from "@/components/Footer.astro";
+import Tag from "@/components/Tag.astro";
+import { getUniqueTags } from "@/utils/getUniqueTags";
+import config from "@/config";
+
+const posts = await getCollection(
+  "posts",
+  ({ data }) => !data.draft && data.lang !== "zh"
+);
+
+const tags = getUniqueTags(posts);
+---
+
+<Layout title={`Tags | ${config.site.title}`}>
+  <Header />
+
+  <Breadcrumb />
+
+  <Main
+    pageTitle="Tags"
+    pageDesc="Browse all tags used across the blog."
+  >
+    <ul class="flex flex-wrap gap-x-4 gap-y-3">
+      {tags.map(({ tag, tagName }) => (
+        <Tag tag={tag} tagName={tagName} />
+      ))}
+    </ul>
+  </Main>
+
+  <Footer />
+</Layout>

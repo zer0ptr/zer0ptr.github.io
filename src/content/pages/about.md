@@ -5,7 +5,7 @@ description: "A bit about me and this blog."
 
 Hi, I'm Hailin Zheng, you could also call me Rainie if you prefer my English name. 
 
-- I'm a security researcher and AI enthusiast whose research interests include IoT security, AI security, and AI for Security. 
+- I'm a security researcher whose research Software and AI System Security.
 - Now I'm interning at the Institute of Software, Chinese Academy of Sciences, and hope to become a contributing researcher in the security community. 
 - Exploring how can AI systems autonomously discover software vulnerabilities while producing independently verifiable evidence?
 - Feel free to reach out and chat!

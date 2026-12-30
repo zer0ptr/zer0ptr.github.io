@@ -235,7 +235,7 @@ Here’s the sequence I used in this lab.
 > 4. BK->fd = FD → *(0x2008 + 0x10 = 0x2018) = 0x2000
 > 5. The word at `0x2018` now holds `0x2000`. This changes `itemlist[0]`.
 
-![](/images/hitcontraining-unlink/1.png)
+![](./images/hitcontraining-unlink/1.png)
 
 #### EXP
 

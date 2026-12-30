@@ -153,4 +153,4 @@ sh.writeline(b"1")
 sh.recv()
 sh.interactive()
 ```
-![images](/images/hijack-retaddr/1.png)
+![images](./images/hijack-retaddr/1.png)

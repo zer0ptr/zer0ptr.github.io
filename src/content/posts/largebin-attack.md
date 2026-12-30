@@ -210,7 +210,7 @@ Five fields have changed.
 4. `fd_nextsize` is zero. Here too, the value fits in one pointer.
 5. `bk_nextsize` now holds `stack_var2_addr - 0x20` (`0x00007fff88da8ba0`).
 
-![](/images/largebin-attack/1.png)
+![](./images/largebin-attack/1.png)
 
 The `bk` link refers to a neighboring chunk header, while `bk_nextsize` refers to the first free chunk of a different size in that direction.
 

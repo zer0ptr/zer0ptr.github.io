@@ -276,7 +276,7 @@ pwndbg> x/4gx 0x404290
 
 > At `0x404290`, the header begins with `prev_size`. The next field is `size`, which changed in this example.
 
-![Layout of the current chunk](/images/chunk_extend_overlapping/1.png)
+![Layout of the current chunk](./images/chunk_extend_overlapping/1.png)
 
 After `free`, the allocator treats chunks 1 and 2 as a single free chunk of size `0x40`.
 
@@ -435,11 +435,11 @@ pwndbg>
 
 The observed layout differed from the expected one. The `tcachebins` output suggests that the test system used a newer glibc version. The following screenshots show the behavior documented in the reference article.
 
-![Chunk layout after changing the size field to 0xb1](/images/chunk_extend_overlapping/2.png)
+![Chunk layout after changing the size field to 0xb1](./images/chunk_extend_overlapping/2.png)
 
 As before, `*(int *)((int)test-0x8) = 0xb1;` changes the size of chunk 1, extending it from `0x90` to `0xb0` so that it covers chunk 2. The next breakpoint is at line 11, where chunk 1 is freed.
 
-![Chunks and bins after freeing chunk 1](/images/chunk_extend_overlapping/3.png)
+![Chunks and bins after freeing chunk 1](./images/chunk_extend_overlapping/3.png)
 
 Why the unsorted bin? Two cases are relevant here.
 
@@ -465,15 +465,15 @@ int main()
 
 The first two examples changed the size before freeing chunk 1. Here we free it first and change its size afterward. I started with a breakpoint at line 8, just after the allocations.
 
-![Heap layout after allocation](/images/chunk_extend_overlapping/4.png)
+![Heap layout after allocation](./images/chunk_extend_overlapping/4.png)
 
 Next I stopped at line 9, after the program freed chunk 1.
 
-![Heap layout after freeing chunk 1](/images/chunk_extend_overlapping/5.png)
+![Heap layout after freeing chunk 1](./images/chunk_extend_overlapping/5.png)
 
 As expected, chunk 1 entered the unsorted bin. At the breakpoint on line 10, notice that the size change comes **after** `free`.
 
-![Size field changed after free](/images/chunk_extend_overlapping/6.png)
+![Size field changed after free](./images/chunk_extend_overlapping/6.png)
 
 The next allocation can return the combined region, giving access to chunk 2.
 
@@ -503,13 +503,13 @@ int main()
 
 Here’s the initial layout with four allocations.
 
-![](/images/chunk_extend_overlapping/7.png)
+![](./images/chunk_extend_overlapping/7.png)
 
 After I changed the first size field to `0x61` and freed the first chunk, everything inside the red box entered the fast bin as one block.
 
-![](/images/chunk_extend_overlapping/8.png)
+![](./images/chunk_extend_overlapping/8.png)
 
-![](/images/chunk_extend_overlapping/9.png)
+![](./images/chunk_extend_overlapping/9.png)
 
 A new request for `0x50` bytes of payload then reused that block.
 

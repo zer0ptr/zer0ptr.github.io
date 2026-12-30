@@ -50,7 +50,7 @@ Looking up kernel symbol addresses
 grep prepare_kernel_cred  /proc/kallsyms
 grep commit_creds  /proc/kallsyms
 ```
-![](/images/kernel-pwn-easy/1.png)
+![](./images/kernel-pwn-easy/1.png)
 
 There are several ways to find the base address of a loaded driver.
 
@@ -86,7 +86,7 @@ Start QEMU and connect GDB to the guest’s debugging server. The `-q` flag supp
 gdb -q -ex "target remote localhost:1234" 
 ```
 
-![](/images/kernel-pwn-easy/2.png)
+![](./images/kernel-pwn-easy/2.png)
 
 After the kernel boots, use `add-symbol-file` to load the module symbols.
 
@@ -279,7 +279,7 @@ __int64 __fastcall core_write(__int64 a1, __int64 a2, unsigned __int64 a3)
 
 A symbol’s address in `vmlinux` reflects the image’s fixed link address. The live virtual address shown in `/proc/kallsyms` can differ because of kernel address randomization.
 
-![](/images/kernel-pwn-easy/3.png)
+![](./images/kernel-pwn-easy/3.png)
 
 
 The example saves the user context, including the code segment and flags, so execution can return to user space. It opens the entry registered by `core.ko` and examines the kernel’s credential-management routines. The difference between the image’s link address and its runtime address matters throughout this analysis.
@@ -291,38 +291,38 @@ For dynamic analysis, I opened `vmlinux` in GDB and loaded `core.ko` as a symbol
 
 > The modified startup script did not reliably disable the two-minute timeout or start a root shell. The following observations are based on the referenced writeups.
 
-![](/images/kernel-pwn-easy/4.png)
-![](/images/kernel-pwn-easy/5.png)
+![](./images/kernel-pwn-easy/4.png)
+![](./images/kernel-pwn-easy/5.png)
 
 In the guest debugging session, the breakpoint in `core_ioctl` fired as expected.
 
-![](/images/kernel-pwn-easy/6.png)
+![](./images/kernel-pwn-easy/6.png)
 After `copy_to_user` returned, `rbx` pointed into the user stack. The 64-byte copy included the canary and adjacent kernel data.
 
-![](/images/kernel-pwn-easy/7.png)
+![](./images/kernel-pwn-easy/7.png)
 
 The next part of the original solution uses return-oriented programming (ROP). It discusses how the calling convention and the side effects of short instruction sequences affect the chain.
 
 The trace after `core_copy_func` showed that the copied data had reached the kernel stack.
 
-![](/images/kernel-pwn-easy/8.png)
+![](./images/kernel-pwn-easy/8.png)
 
 The return to user mode involves three instructions in this trace, `swapgs`, `popfq`, and `iretq`.
 
 First, `swapgs` switches the GS base. The screenshots show the state before and after.
 
-![](/images/kernel-pwn-easy/9.png)
-![](/images/kernel-pwn-easy/10.png)
+![](./images/kernel-pwn-easy/9.png)
+![](./images/kernel-pwn-easy/10.png)
 
 `popfq` loads a word from the stack into the flags register. Here it’s a side effect of the instruction sequence. The later `iretq` restores the flags again.
 
-![](/images/kernel-pwn-easy/11.png)
-![](/images/kernel-pwn-easy/12.png)
+![](./images/kernel-pwn-easy/11.png)
+![](./images/kernel-pwn-easy/12.png)
 `iretq` restores the instruction pointer, code segment, flags, stack pointer, and stack segment on the transition back to user mode. That’s why the example saves the original context at the start.
 
 For the final check, the original test used the ordinary UID 1000 shell in the guest so that a root shell supplied by the startup script couldn’t be mistaken for a successful result.
 
-![](/images/kernel-pwn-easy/13.png)
+![](./images/kernel-pwn-easy/13.png)
 
 The challenge run ended with elevated privileges.
 

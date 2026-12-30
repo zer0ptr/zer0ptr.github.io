@@ -219,7 +219,7 @@ Here’s what the options mean. The QEMU manual has the full details.
 - `-s` is shorthand for `-gdb tcp::1234`. We can connect to that port with GDB.
 
 Here’s what the guest looks like after boot.
-![](/images/kernel-qemu/1.png)
+![](./images/kernel-qemu/1.png)
 
 For an ext4 image, use the following variant of the launch script.
 ```shell
@@ -299,7 +299,7 @@ su root -c sh
 poweroff -d 0  -f
 ```
 After the guest boots, `dmesg` confirms that the module loaded.
-![](/images/kernel-qemu/2.png)
+![](./images/kernel-qemu/2.png)
 
 ### Debugging the guest
 
@@ -362,7 +362,7 @@ Once the guest is running in debug mode, connect to that server from another ter
 gdb -q -ex "target remote localhost:1234"
 ```
 
-![](/images/kernel-qemu/3.png)
+![](./images/kernel-qemu/3.png)
 
 ### Debugging with KGDB
 Linux also has a built-in debugger, KGDB (Kernel GNU Debugger). Enable `CONFIG_KGDB=y` at build time to include it in the kernel. It supports debugging over a serial connection.

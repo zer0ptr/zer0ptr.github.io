@@ -66,7 +66,7 @@ if (__builtin_expect (FD->bk != P || BK->fd != P, 0))
 
 3. Otherwise, assign `BK` to `FD->bk` and `FD` to `BK->fd`.
 
-![](/images/heap-ptmalloc2-unlink/unlinkc.png)
+![](./images/heap-ptmalloc2-unlink/unlinkc.png)
 
 
 ## The unlink check in the challenge

@@ -60,7 +60,7 @@ In this 32-bit example, fast chunks range from 16 to 80 bytes. Fast bins offer t
 - `free(fast chunk)`
     - Compute the index for this chunk size.
     - Push the released chunk onto the head of that bin.
-![fast_chunk.png](/images/heap_glibc_malloc_bin/fast_chunk.png)
+![fast_chunk.png](./images/heap_glibc_malloc_bin/fast_chunk.png)
 
 ### Unsorted Bin
 When small and large chunks are freed, they first enter the unsorted bin. This gives recently freed chunks a chance to satisfy new requests without the cost of finding their size class, speeding up allocation and release.
@@ -69,7 +69,7 @@ When small and large chunks are freed, they first enter the unsorted bin. This g
 #### Count and size
 - The unsorted bin contains a single doubly linked list of free chunks.
 - Chunks of any size can enter it.
-![](/images/heap_glibc_malloc_bin/unsorted_bin.png)
+![](./images/heap_glibc_malloc_bin/unsorted_bin.png)
 
 ### Small Bin
 In this example, chunks smaller than 512 bytes are small chunks. The bins that hold them are small bins.
@@ -330,8 +330,8 @@ Three structures are central to glibc’s allocator.
 > The main arena does not need `heap_info` because it can extend a single heap with `sbrk` until it reaches the mapped region.  
 > Its arena header is a global variable in the data segment of `libc.so`. A thread arena stores its header within its heap.
 
-![](/images/heap_glibc_malloc_bin/threading1.png)
-![](/images/heap_glibc_malloc_bin/threading2.png)
+![](./images/heap_glibc_malloc_bin/threading1.png)
+![](./images/heap_glibc_malloc_bin/threading2.png)
 
 
 # System calls in glibc malloc
@@ -344,7 +344,7 @@ Three structures are central to glibc’s allocator.
 > With ASLR disabled, both point to the end of the data/BSS area (`end_data`).  
 > With ASLR enabled, a random offset is added to that address.
 
-![](/images/heap_glibc_malloc_bin/start_brk_brk.png)
+![](./images/heap_glibc_malloc_bin/start_brk_brk.png)
 
 
 ```c
@@ -482,11 +482,11 @@ The mapping was expected to grow by `0x21000` bytes. The test build showed no su
 
 1. In the model shown in Figure 1, `brk` grows the heap toward higher addresses beyond the data segment (`_edata`). Requests below 128 KiB use this path in the example. First we allocate 30 KiB for A, then allocate B. Moving the break reserves virtual space. Physical pages are supplied on demand when an access triggers a page fault. To shrink the heap past A, we must release B first. This can leave gaps in the heap.
 
-![](/images/heap_glibc_malloc_bin/brk_push_edata.jpg)
+![](./images/heap_glibc_malloc_bin/brk_push_edata.jpg)
 
 2. `mmap` finds free virtual address space in the mapping area between the heap and stack. Each independent mapping can be released whenever it is no longer needed.
 
-![](/images/heap_glibc_malloc_bin/mmap_chunk.jpg)
+![](./images/heap_glibc_malloc_bin/mmap_chunk.jpg)
 
 # References
 - [Understanding glibc malloc](https://sploitfun.wordpress.com/2015/02/10/understanding-glibc-malloc/comment-page-1/)

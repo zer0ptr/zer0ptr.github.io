@@ -521,7 +521,7 @@ The address returned by `malloc(0x30)` is on the stack.
 **The allocator interprets the surrounding bytes as a chunk header and returns the corresponding data address.** That explains how the stack address in this example became an allocation.
 
 The diagram shows the sequence.
-![](/images/fastbin-attack/hospirit/House%20of%20Spirit%20Memory%20Layout.PNG)
+![](./images/fastbin-attack/hospirit/House%20of%20Spirit%20Memory%20Layout.PNG)
 
 ## Allocating on the stack
 In a fast bin, `fd` links each chunk to the next one. If a corrupted link leads to the stack, an allocation can overlap sensitive stack data, including return addresses.

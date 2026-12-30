@@ -43,7 +43,7 @@ The heap contains four types of chunks.
 ### Allocated chunks
 The diagram shows a chunk that the allocator has handed to the caller.
 
-![images](/images/heap_glibc_malloc_chunk/allocated_chunk.png)
+![images](./images/heap_glibc_malloc_chunk/allocated_chunk.png)
 
 The three arrows on the left mark the following addresses.
 
@@ -63,7 +63,7 @@ Reading down the diagram, the fields have the following meanings.
 
 ### Free chunks
 A free chunk is a block the caller has released with `free`.
-![free_chunk.png](/images/heap_glibc_malloc_chunk/free_chunk.png)
+![free_chunk.png](./images/heap_glibc_malloc_chunk/free_chunk.png)
 
 The diagram shows how the allocator uses the fields in a free chunk.
 

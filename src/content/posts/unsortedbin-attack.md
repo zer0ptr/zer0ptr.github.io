@@ -404,15 +404,15 @@ pwndbg>
 The printed value of `target_var` is indeed `0x7f94a8840b78`.
 
 The diagrams below retrace the sequence.
-![](/images/unsortedbin-attack/1.png)
+![](./images/unsortedbin-attack/1.png)
 
 On the left, both links in the empty bin point back to its header. When `chunk_400` is freed, `chunk_500` keeps it separate from the top chunk. The bin now has one entry. Both links in the header point to `chunk_400`, and both links in the chunk point back to the header.
 
-![](/images/unsortedbin-attack/2.png)
+![](./images/unsortedbin-attack/2.png)
 
 After `p[1] = (unsigned long)(&target_var - 2)`, the backward link of `chunk_400` leads to the simulated header at `target - 0x10`. Changing the link while the chunk is still in the bin leaves the list inconsistent.
 
-![](/images/unsortedbin-attack/3.png)
+![](./images/unsortedbin-attack/3.png)
 When the allocator removes `chunk_400` for reuse, it treats the simulated chunk as the neighbor of the bin header. The simulated forward link, which overlaps `target`, receives the header address. The header’s backward link now refers to the simulated chunk.
 
 That’s how `target` changes from zero to the address of the unsorted bin.
@@ -427,7 +427,7 @@ Here are the four assignments together.
 
 > This diagram gives another view of the links.
 
-![](/images/unsortedbin-attack/4.png)
+![](./images/unsortedbin-attack/4.png)
 
 ## HITCON-Training Lab14
 [download](https://github.com/ctf-wiki/ctf-challenges/tree/master/pwn/linux/user-mode/heap/unsorted_bin_attack/hitcontraining_lab14)

@@ -95,7 +95,7 @@ zer0ptr@DESKTOP-65QJLFA:~/Pwn/UAF$ checksec hacknote
 
 #### Static analysis
 
-![](/images/uaf-hitcon-lab10/magic.png)
+![](./images/uaf-hitcon-lab10/magic.png)
 
 The binary includes a function named `magic`, which appears again in the challenge solution.
 
@@ -250,7 +250,7 @@ Let’s look at how a note is allocated.
 1. The program allocates 8 bytes for the `printnote` and `content` pointers.
 2. It then allocates a separate buffer of the requested size for the contents.
 
-![](/images/uaf-hitcon-lab10/uaf_exp.png)
+![](./images/uaf-hitcon-lab10/uaf_exp.png)
 
 ##### Details
 
@@ -304,7 +304,7 @@ printnote(0) # print note 0
 r.interactive()
 ```
 
-![](/images/uaf-hitcon-lab10/getshell.png)
+![](./images/uaf-hitcon-lab10/getshell.png)
 
 
 

@@ -146,10 +146,10 @@ With KPTI, each process has two sets of page tables. The kernel tables map both 
 
 An interrupt arriving in user mode requires a switch to the kernel address space through `CR3`. The interrupt entry path must be fast. In the implementation shown here, both PGDs occupy one aligned 8 KiB region, with the kernel PGD in the lower half and the user PGD in the upper half. Their addresses differ in a single bit, the thirteenth bit counting from one, making the switch cheap.
 
-![](/images/kpti-bypass/1.png)
+![](./images/kpti-bypass/1.png)
 
 Both sets of tables fully map user memory. Only the kernel tables map all of kernel memory. The user tables retain a small set of kernel mappings for system calls and interrupts. The illustration compares the layout before KPTI on the left with the isolated layout on the right.
-![](/images/kpti-bypass/kpti.png)
+![](./images/kpti-bypass/kpti.png)
 
 
 > KPTI also marks the top-level entries for user space in the kernel page tables as non-executable (NX). This blocks the classic ret2usr approach.

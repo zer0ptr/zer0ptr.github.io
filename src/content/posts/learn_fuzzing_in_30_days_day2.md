@@ -1,7 +1,7 @@
 ---
 title: "Learn Fuzzing in 30 days - Day 2"
 description: ""
-pubDatetime: 2027-01-01 00:00:00
+pubDatetime: 2027-01-01 00:01:00
 tags: ["Fuzzing","Translation"]
 categories: ["Fuzzing"]
 ---
